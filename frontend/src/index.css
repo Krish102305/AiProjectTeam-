@@ -1,3 +1,10 @@
+.mesa-mark {
+  position: fixed;
+  top: 0.75rem;
+  right: 1rem;
+  font-weight: 700;
+}
+
 body {
   background: #ff69b4;
   font-family: system-ui, sans-serif;

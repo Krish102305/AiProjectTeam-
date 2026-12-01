@@ -59,6 +59,7 @@ export default function App() {
 
   return (
     <>
+      <div className="mesa-mark">MESA</div>
       <h1>Traveler Pools (v1)</h1>
 
       <h2>Database sample: travelers</h2>
