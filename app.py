@@ -10,14 +10,14 @@ load_dotenv()
 app = Flask(__name__)
 
 
-def get_sample_students():
-    """First 3 rows of the students table (a few non-sensitive columns)."""
+def get_sample_travelers():
+    """First 3 rows of the travelers table."""
     conn = psycopg2.connect(os.environ["DATABASE_URL"])
     try:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT name, school_year, intro_programming "
-                "FROM students ORDER BY name LIMIT 3"
+                "SELECT user_id, age, diet_strictness "
+                "FROM travelers ORDER BY user_id LIMIT 3"
             )
             return cur.fetchall()
     finally:
@@ -26,7 +26,7 @@ def get_sample_students():
 
 @app.route("/")
 def index():
-    return render_template("index.html", students=get_sample_students())
+    return render_template("index.html", travelers=get_sample_travelers())
 
 
 @app.post("/api/pool")

@@ -16,10 +16,10 @@
 <body>
   <h1>Traveler Pools (v1)</h1>
 
-  <h2>Database sample: students</h2>
+  <h2>Database sample: travelers</h2>
   <table>
-    <tr><th>name</th><th>school_year</th><th>intro_programming</th></tr>
-    {% for s in students %}<tr><td>{{ s[0] }}</td><td>{{ s[1] }}</td><td>{{ s[2] }}</td></tr>
+    <tr><th>user_id</th><th>age</th><th>diet_strictness</th></tr>
+    {% for t in travelers %}<tr><td>{{ t[0] }}</td><td>{{ t[1] }}</td><td>{{ t[2] }}</td></tr>
     {% endfor %}
   </table>
 
