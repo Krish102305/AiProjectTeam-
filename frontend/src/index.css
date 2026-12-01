@@ -3,6 +3,15 @@
   top: 0.75rem;
   right: 1rem;
   font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.burger {
+  width: 34px;
+  height: 26px;
+  display: block;
 }
 
 body {

@@ -59,7 +59,19 @@ export default function App() {
 
   return (
     <>
-      <div className="mesa-mark">MESA</div>
+      <div className="mesa-mark">
+        <svg className="burger" viewBox="0 0 64 48" aria-hidden="true">
+          <path d="M6 22C6 12 16 6 32 6s26 6 26 16v2H6z" fill="#f6c445" />
+          <ellipse cx="22" cy="14" rx="2.2" ry="1.3" fill="#fff6d5" />
+          <ellipse cx="32" cy="11" rx="2.2" ry="1.3" fill="#fff6d5" />
+          <ellipse cx="43" cy="15" rx="2.2" ry="1.3" fill="#fff6d5" />
+          <path d="M4 26c4 4 7-3 11 1s7-4 11 1 7-4 11 1 7-4 11 1 6-3 12 0v3H4z" fill="#63b84a" />
+          <path d="M8 31h48l-5 5H13z" fill="#ffd24a" />
+          <rect x="8" y="36" width="48" height="6" rx="2" fill="#8a4b22" />
+          <path d="M8 44h48c0 5-8 8-24 8S8 49 8 44z" fill="#e39b16" />
+        </svg>
+        MESA
+      </div>
       <h1>Traveler Pools (v1)</h1>
 
       <h2>Database sample: travelers</h2>
