@@ -2,12 +2,14 @@ import os
 
 import psycopg2
 from dotenv import load_dotenv
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, request, send_from_directory
 
 from model.pools import DIET_STRICTNESS, assign_pool
 
 load_dotenv()
 app = Flask(__name__)
+
+DIST_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend", "dist")
 
 
 def get_sample_travelers():
@@ -24,9 +26,13 @@ def get_sample_travelers():
         conn.close()
 
 
-@app.route("/")
-def index():
-    return render_template("index.html", travelers=get_sample_travelers())
+@app.get("/api/travelers")
+def api_travelers():
+    """Same 3-row sample the page used to render on the server."""
+    return jsonify([
+        {"user_id": user_id, "age": age, "diet_strictness": diet}
+        for user_id, age, diet in get_sample_travelers()
+    ])
 
 
 @app.post("/api/pool")
@@ -46,6 +52,27 @@ def api_pool():
     traveler["diet_strictness"] = diet
 
     return jsonify(assign_pool(traveler))
+
+
+def _inside_dist(path):
+    asset = os.path.normpath(os.path.join(DIST_DIR, path))
+    return asset.startswith(DIST_DIR + os.sep) and os.path.isfile(asset)
+
+
+@app.get("/", defaults={"path": ""})
+@app.get("/<path:path>")
+def frontend(path):
+    if path.startswith("api/"):
+        return jsonify({"error": "not found"}), 404
+    if path and _inside_dist(path):
+        return send_from_directory(DIST_DIR, path)
+    index = os.path.join(DIST_DIR, "index.html")
+    if not os.path.isfile(index):
+        return (
+            "Frontend build not found. From frontend/, run npm install && npm run dev.",
+            503,
+        )
+    return send_from_directory(DIST_DIR, "index.html")
 
 
 if __name__ == "__main__":
