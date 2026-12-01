@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Traveler Pools</title>
+  <style>
+    body { background: #cfe3ff; font-family: system-ui, sans-serif; max-width: 520px; margin: 2rem auto; padding: 0 1rem; }
+    table { border-collapse: collapse; }
+    td, th { border: 1px solid #789; padding: .2rem .5rem; text-align: left; }
+  </style>
+</head>
+<body>
+  <h1>Traveler Pools (v1)</h1>
+
+  <h2>Database sample: students</h2>
+  <table>
+    <tr><th>name</th><th>school_year</th><th>intro_programming</th></tr>
+    {% for s in students %}<tr><td>{{ s[0] }}</td><td>{{ s[1] }}</td><td>{{ s[2] }}</td></tr>
+    {% endfor %}
+  </table>
+</body>
+</html>
