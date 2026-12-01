@@ -18,9 +18,23 @@ export default function App() {
     diet_strictness: "flexible",
   });
   const [result, setResult] = useState(null);
+  const [restaurantOptions, setRestaurantOptions] = useState({ cuisines: [], neighborhoods: [] });
+  const [prefs, setPrefs] = useState({
+    cuisine: "",
+    min_grade: "",
+    neighborhood: "",
+    max_miles: "1",
+    latitude: "",
+    longitude: "",
+  });
+  const [placeLabel, setPlaceLabel] = useState("");
+  const [locError, setLocError] = useState("");
+  const [recs, setRecs] = useState(null);
+  const [optionsError, setOptionsError] = useState("");
 
   useEffect(() => {
     let ignore = false;
+    let timer;
     fetch("/api/travelers")
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("sample failed"))))
       .then((rows) => {
@@ -29,13 +43,90 @@ export default function App() {
       .catch(() => {
         if (!ignore) setTravelers([]);
       });
+
+    async function loadOptions() {
+      try {
+        const res = await fetch("/api/restaurants/options");
+        if (!res.ok) throw new Error("options failed");
+        const options = await res.json();
+        if (ignore) return;
+        setRestaurantOptions(options);
+        setOptionsError("");
+      } catch {
+        if (ignore) return;
+        setOptionsError("Loading cuisines and neighborhoods…");
+        timer = setTimeout(loadOptions, 2000);
+      }
+    }
+    loadOptions();
     return () => {
       ignore = true;
+      clearTimeout(timer);
     };
   }, []);
 
   function setField(name, value) {
     setForm((current) => ({ ...current, [name]: value }));
+  }
+
+  function setPref(name, value) {
+    setPrefs((current) => ({ ...current, [name]: value }));
+  }
+
+  function chooseNeighborhood(name) {
+    const neighborhood = restaurantOptions.neighborhoods.find((item) => item.name === name);
+    setPrefs((current) => ({
+      ...current,
+      neighborhood: name,
+      latitude: neighborhood ? String(neighborhood.latitude) : "",
+      longitude: neighborhood ? String(neighborhood.longitude) : "",
+    }));
+    setPlaceLabel(name ? name : "");
+    setLocError("");
+  }
+
+  function useMyLocation() {
+    if (!navigator.geolocation) {
+      setLocError("This browser has no location service. Pick a neighborhood.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setPrefs((current) => ({
+          ...current,
+          neighborhood: "",
+          latitude: String(position.coords.latitude),
+          longitude: String(position.coords.longitude),
+        }));
+        setPlaceLabel("your location");
+        setLocError("");
+      },
+      () => setLocError("Location permission denied. Pick a neighborhood.")
+    );
+  }
+
+  async function findRestaurants() {
+    if (prefs.latitude === "" || prefs.longitude === "") {
+      setRecs({ error: "Share your location or pick a neighborhood." });
+      return;
+    }
+    const res = await fetch("/api/restaurants", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        cuisine: prefs.cuisine,
+        min_grade: prefs.min_grade,
+        max_miles: prefs.max_miles,
+        latitude: prefs.latitude,
+        longitude: prefs.longitude,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setRecs({ error: data.error });
+      return;
+    }
+    setRecs(data);
   }
 
   async function findPool() {
@@ -183,6 +274,92 @@ export default function App() {
             <p>
               <strong>Rule:</strong> {result.rule}
             </p>
+          </>
+        ) : null}
+      </div>
+
+      <h2>Restaurant recommendations</h2>
+      {optionsError ? <p>{optionsError}</p> : null}
+      <label>
+        Cuisine{" "}
+        <select
+          id="cuisine"
+          value={prefs.cuisine}
+          onChange={(event) => setPref("cuisine", event.target.value)}
+        >
+          <option value="">any</option>
+          {restaurantOptions.cuisines.map((cuisine) => (
+            <option key={cuisine}>{cuisine}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Minimum grade{" "}
+        <select
+          id="min_grade"
+          value={prefs.min_grade}
+          onChange={(event) => setPref("min_grade", event.target.value)}
+        >
+          <option value="">any</option>
+          <option value="A">A only</option>
+          <option value="B">A or B</option>
+        </select>
+      </label>
+      <label>
+        Max distance (miles){" "}
+        <input
+          id="max_miles"
+          type="number"
+          min="0.2"
+          max="25"
+          step="0.1"
+          value={prefs.max_miles}
+          onChange={(event) => setPref("max_miles", event.target.value)}
+        />
+      </label>
+      <label>
+        Neighborhood{" "}
+        <select
+          id="neighborhood"
+          value={prefs.neighborhood}
+          onChange={(event) => chooseNeighborhood(event.target.value)}
+        >
+          <option value="">pick one</option>
+          {restaurantOptions.neighborhoods.map((neighborhood) => (
+            <option key={neighborhood.name}>{neighborhood.name}</option>
+          ))}
+        </select>
+      </label>
+      <button type="button" onClick={useMyLocation}>
+        Use my location
+      </button>
+      <button type="button" onClick={findRestaurants}>
+        Recommend restaurants
+      </button>
+      {placeLabel ? <p>Searching from {placeLabel}.</p> : null}
+      {locError ? <p>{locError}</p> : null}
+
+      <div id="restaurants">
+        {recs?.error ? (
+          recs.error
+        ) : recs ? (
+          <>
+            {recs.note ? <p>{recs.note}</p> : null}
+            <ol className="recs">
+              {recs.results.map((restaurant) => (
+                <li key={restaurant.restaurant_id}>
+                  <strong>{restaurant.name}</strong>
+                  <div>
+                    {restaurant.cuisine} · {restaurant.miles.toFixed(2)} mi · grade{" "}
+                    {restaurant.grade || "n/a"}
+                  </div>
+                  <div>
+                    {restaurant.address}
+                    {restaurant.neighborhood ? `, ${restaurant.neighborhood}` : ""}
+                  </div>
+                </li>
+              ))}
+            </ol>
           </>
         ) : null}
       </div>

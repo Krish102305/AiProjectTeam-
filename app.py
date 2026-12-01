@@ -5,6 +5,8 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_from_directory
 
 from model.pools import DIET_STRICTNESS, assign_pool
+from model.recommend import options as restaurant_options
+from model.recommend import recommend
 
 load_dotenv()
 app = Flask(__name__)
@@ -52,6 +54,34 @@ def api_pool():
     traveler["diet_strictness"] = diet
 
     return jsonify(assign_pool(traveler))
+
+
+@app.get("/api/restaurants/options")
+def api_restaurant_options():
+    return jsonify(restaurant_options())
+
+
+@app.post("/api/restaurants")
+def api_restaurants():
+    data = request.get_json(silent=True) or {}
+    try:
+        latitude = float(data["latitude"])
+        longitude = float(data["longitude"])
+        max_miles = float(data.get("max_miles", 1))
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"error": "latitude, longitude, and max_miles must be numbers"}), 400
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        return jsonify({"error": "latitude or longitude is out of range"}), 400
+    try:
+        return jsonify(recommend(
+            latitude,
+            longitude,
+            max_miles,
+            cuisine=data.get("cuisine", ""),
+            min_grade=data.get("min_grade", ""),
+        ))
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
 
 
 def _inside_dist(path):

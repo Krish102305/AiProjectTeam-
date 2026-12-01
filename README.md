@@ -5,7 +5,9 @@ smokes, education level and diet, click **Find my pool**, and the v1 model
 returns the traveler's pool (0–4), that pool's averages and the seating rule.
 The page also shows a 3-row sample from the `travelers` table in Postgres.
 
-- `app.py`: serves the built page, `GET /api/travelers` (DB sample) and `POST /api/pool` (model)
+- `app.py`: serves the built page, `GET /api/travelers` (DB sample), `POST /api/pool` (model), and `POST /api/restaurants` (recommendations)
+- `data/nyc_restaurants_clean.csv`: NYC restaurants used for recommendations
+- `model/recommend.py`: ranks restaurants by cuisine, grade, and distance
 - `frontend/`: React + Vite page
 - `model/pools.py`: fitted K-Means parameters + decision logic only
 - `schema.sql`, `migrate.py`: create and load the `travelers` table from the
