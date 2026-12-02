@@ -8,6 +8,12 @@
   gap: 0.4rem;
 }
 
+.fries {
+  width: 22px;
+  height: 26px;
+  display: block;
+}
+
 .burger {
   width: 34px;
   height: 26px;

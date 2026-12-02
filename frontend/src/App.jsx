@@ -60,6 +60,11 @@ export default function App() {
   return (
     <>
       <div className="mesa-mark">
+        <svg className="fries" viewBox="0 0 40 48" aria-hidden="true">
+          <path d="M12 20 L14 6 L18 18 L22 4 L26 18 L30 8 L32 20" fill="#ffd24a" />
+          <path d="M8 20h24l-3 22H11z" fill="#e23b3b" />
+          <path d="M9 20h22l-1 5H10z" fill="#ff6b6b" />
+        </svg>
         <svg className="burger" viewBox="0 0 64 48" aria-hidden="true">
           <path d="M6 22C6 12 16 6 32 6s26 6 26 16v2H6z" fill="#f6c445" />
           <ellipse cx="22" cy="14" rx="2.2" ry="1.3" fill="#fff6d5" />
