@@ -47,7 +47,7 @@ Add `COPY model model` to the app's Dockerfile. No new packages.
 
 ## 8. Test
 ```bash
-curl -X POST localhost:5000/api/pool -H 'Content-Type: application/json' \
+curl -X POST localhost:5001/api/pool -H 'Content-Type: application/json' \
   -d '{"age": 26, "drinks": 2, "smokes": 0, "education_level": 3, "diet_strictness": "strict"}'
 ```
 Expected: `"pool": 3` with the averages above. `python check_pools.py` in

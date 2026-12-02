@@ -16,14 +16,16 @@ Model fitting and evaluation live in
 
 ## Run locally
 
-Terminal 1 — backend. Port 5000 is often taken by AirPlay on macOS, so this
-listens on 5001. The Vite dev server proxies `/api` there.
+Terminal 1 — backend. `python app.py` listens on port 5001, the same port
+Vite proxies `/api` to (`frontend/vite.config.js`). Port 5000 is often taken
+by AirPlay Receiver on macOS, so it is not the default. Set `PORT` only to
+use another port, and set `FLASK_PORT` to that same value before `npm run dev`.
 
 ```bash
 pip install -r requirements.txt
 echo 'DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DBNAME' > .env
 python migrate.py    # once: loads travelers from ../AiProjectTeam-model/data/profiles_clean.csv
-PORT=5001 python app.py
+python app.py
 ```
 
 Terminal 2 — frontend:
@@ -37,5 +39,6 @@ Open the URL Vite prints (http://localhost:5173).
 ## Deploy
 
 Build with the `Dockerfile` and set `DATABASE_URL` on the host. The image
-builds the React app, then Flask serves `frontend/dist`. `PORT` is read from
-the environment (default 8000).
+builds the React app, then Flask serves `frontend/dist`. The image reads
+`PORT` from the environment and defaults to 8000, separate from the local
+dev port.
