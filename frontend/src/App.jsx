@@ -18,6 +18,12 @@ export default function App() {
     diet_strictness: "flexible",
   });
   const [result, setResult] = useState(null);
+  const [availability, setAvailability] = useState({
+    user_id: "",
+    free_tonight: "no",
+    time_window: "",
+  });
+  const [availabilityResult, setAvailabilityResult] = useState(null);
 
   useEffect(() => {
     let ignore = false;
@@ -56,6 +62,41 @@ export default function App() {
     }
     setResult(data);
   }
+
+  function setAvailabilityField(name, value) {
+    setAvailability((current) => {
+      const next = { ...current, [name]: value };
+      if (name === "free_tonight" && value === "yes") next.time_window = "";
+      if (name === "free_tonight" && value === "no") next.time_window = "";
+      return next;
+    });
+  }
+
+  async function saveAvailability() {
+    const freeTonight = availability.free_tonight === "yes";
+    const body = {
+      user_id: availability.user_id === "" ? null : Number(availability.user_id),
+      free_tonight: freeTonight,
+      time_window: freeTonight && availability.time_window ? availability.time_window : null,
+    };
+
+    const res = await fetch("/api/availability", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setAvailabilityResult({ error: data.error });
+      return;
+    }
+    setAvailabilityResult(data);
+  }
+
+  const windowLabel = {
+    early_evening: "early evening",
+    late_night: "late night",
+  };
 
   return (
     <>
@@ -161,9 +202,56 @@ export default function App() {
           <option>unknown</option>
         </select>
       </label>
+      <label>
+        User ID{" "}
+        <input
+          id="user_id"
+          type="number"
+          value={availability.user_id}
+          onChange={(event) => setAvailabilityField("user_id", event.target.value)}
+        />
+      </label>
+      <label>
+        Free tonight{" "}
+        <select
+          id="free_tonight"
+          value={availability.free_tonight}
+          onChange={(event) => setAvailabilityField("free_tonight", event.target.value)}
+        >
+          <option value="no">No</option>
+          <option value="yes">Yes</option>
+        </select>
+      </label>
+      {availability.free_tonight === "yes" ? (
+        <label>
+          Time window{" "}
+          <select
+            id="time_window"
+            value={availability.time_window}
+            onChange={(event) => setAvailabilityField("time_window", event.target.value)}
+          >
+            <option value="">select</option>
+            <option value="early_evening">Early evening</option>
+            <option value="late_night">Late night</option>
+          </select>
+        </label>
+      ) : null}
       <button type="button" onClick={findPool}>
         Find my pool
       </button>
+      <button type="button" onClick={saveAvailability}>
+        Save availability
+      </button>
+
+      <div id="availability-result">
+        {availabilityResult?.error ? (
+          availabilityResult.error
+        ) : availabilityResult?.free_tonight ? (
+          `You're free tonight (${windowLabel[availabilityResult.time_window]}). ${availabilityResult.others_free} other travelers are free in that window.`
+        ) : availabilityResult ? (
+          "Saved. You're not free tonight."
+        ) : null}
+      </div>
 
       <div id="result">
         {result?.error ? (

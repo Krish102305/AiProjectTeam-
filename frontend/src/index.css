@@ -30,6 +30,7 @@ body {
 }
 label { display: block; margin: .4rem 0; }
 input, select { margin-left: .5rem; }
-button { padding: .5rem 1rem; font-size: 1rem; cursor: pointer; margin-top: .5rem; }
+button { padding: .5rem 1rem; font-size: 1rem; cursor: pointer; margin: .5rem .5rem 0 0; }
+#availability-result { margin-top: .75rem; }
 table { border-collapse: collapse; }
 td, th { border: 1px solid #789; padding: .2rem .5rem; text-align: left; }
