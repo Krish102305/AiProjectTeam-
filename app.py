@@ -1,4 +1,5 @@
 import os
+from datetime import date
 
 import psycopg2
 from dotenv import load_dotenv
@@ -52,6 +53,77 @@ def api_pool():
     traveler["diet_strictness"] = diet
 
     return jsonify(assign_pool(traveler))
+
+
+WINDOWS = ("early_evening", "late_night")
+
+
+def _availability_conn():
+    return psycopg2.connect(os.environ["DATABASE_URL"])
+
+
+@app.post("/api/availability")
+def api_availability():
+    data = request.get_json(silent=True) or {}
+    raw_id = data.get("user_id")
+    if isinstance(raw_id, bool) or raw_id is None or raw_id == "":
+        return jsonify({"error": "Enter a traveler ID."}), 400
+    try:
+        user_id = int(raw_id)
+    except (TypeError, ValueError):
+        return jsonify({"error": "Enter a traveler ID."}), 400
+
+    free_tonight = data.get("free_tonight")
+    if not isinstance(free_tonight, bool):
+        return jsonify({"error": "Pick a time window."}), 400
+    window = data.get("time_window")
+    if free_tonight:
+        if window not in WINDOWS:
+            return jsonify({"error": "Pick a time window."}), 400
+    else:
+        window = None
+
+    saved_on = date.today()
+    conn = _availability_conn()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1 FROM travelers WHERE user_id = %s", (user_id,))
+                if cur.fetchone() is None:
+                    return jsonify({"error": "We couldn't find that traveler ID."}), 400
+                cur.execute(
+                    """
+                    INSERT INTO availability (user_id, saved_on, free_tonight, time_window)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT (user_id, saved_on) DO UPDATE
+                    SET free_tonight = EXCLUDED.free_tonight,
+                        time_window = EXCLUDED.time_window
+                    """,
+                    (user_id, saved_on, free_tonight, window),
+                )
+                body = {
+                    "user_id": user_id,
+                    "free_tonight": free_tonight,
+                    "time_window": window,
+                    "saved_on": saved_on.isoformat(),
+                }
+                if free_tonight:
+                    cur.execute(
+                        """
+                        SELECT count(*)
+                        FROM availability a
+                        JOIN travelers t ON t.user_id = a.user_id
+                        WHERE a.saved_on = %s
+                          AND a.free_tonight
+                          AND a.time_window = %s
+                          AND a.user_id <> %s
+                        """,
+                        (saved_on, window, user_id),
+                    )
+                    body["others_free"] = cur.fetchone()[0]
+    finally:
+        conn.close()
+    return jsonify(body)
 
 
 def _inside_dist(path):
