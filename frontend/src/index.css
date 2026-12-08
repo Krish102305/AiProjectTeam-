@@ -3,34 +3,63 @@
   top: 0.75rem;
   right: 1rem;
   font-weight: 700;
+  font-size: 2rem;
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.55rem;
 }
 
 .fries {
-  width: 22px;
-  height: 26px;
+  width: 44px;
+  height: 52px;
   display: block;
 }
 
 .burger {
-  width: 34px;
-  height: 26px;
+  width: 68px;
+  height: 52px;
   display: block;
 }
 
+html {
+  min-height: 100%;
+  background: linear-gradient(
+    180deg,
+    #2f6bff 0%,
+    #e10600 25%,
+    #ff7a18 50%,
+    #ffe14a 75%,
+    #ff69b4 100%
+  );
+  background-attachment: fixed;
+}
+
 body {
-  background: #ff69b4;
+  background: transparent;
   color: white;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
   font-family: system-ui, sans-serif;
-  max-width: 520px;
+  max-width: 720px;
   margin: 2rem auto;
   padding: 0 1rem;
 }
 label { display: block; margin: .4rem 0; }
+input, select, button {
+  color: #1a1a1a;
+  font-weight: 600;
+  text-shadow: none;
+}
 input, select { margin-left: .5rem; }
 button { padding: .5rem 1rem; font-size: 1rem; cursor: pointer; margin: .5rem .5rem 0 0; }
 #availability-result { margin-top: .75rem; }
-table { border-collapse: collapse; }
-td, th { border: 1px solid #789; padding: .2rem .5rem; text-align: left; }
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 1.35rem;
+}
+td, th {
+  border: 2px solid white;
+  padding: 0.7rem 1rem;
+  text-align: left;
+}
