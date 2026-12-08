@@ -1,7 +1,6 @@
 # MESA
 
 > The live app deploys from https://github.com/Krish102305/mesa; this repo holds the same code.
-> The earlier v2 "Traveler Pools" class app is kept in [`v2-app/`](v2-app/).
 
 Progressive dinners for travelers in New York. Join by 6:00 AM; at 6:30 AM (12 hours
 before dinner) you're seated with 4–6 fellow travelers and a group chat opens. At

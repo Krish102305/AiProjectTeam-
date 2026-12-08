@@ -4,7 +4,6 @@ frontend/dist
 .git
 __pycache__
 .pytest_cache
-v2-app
 docs
 data/nyc_restaurants_clean.csv
 Untitled
