@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const FIELDS = ["age", "drinks", "smokes", "education_level", "diet_strictness"];
+const FIELDS = ["age", "drinks", "smokes", "n_languages", "diet_strictness"];
 
 function range(min, max) {
   const values = [];
@@ -14,7 +14,7 @@ export default function App() {
     age: "26",
     drinks: "2",
     smokes: "0",
-    education_level: "3",
+    n_languages: "1",
     diet_strictness: "flexible",
   });
   const [result, setResult] = useState(null);
@@ -118,7 +118,7 @@ export default function App() {
         </svg>
         MESA
       </div>
-      <h1>Traveler Pools (v1)</h1>
+      <h1>Traveler Pools (v2)</h1>
 
       <h2>Database sample: travelers</h2>
       <table>
@@ -177,14 +177,14 @@ export default function App() {
         </select>
       </label>
       <label>
-        Education level (1–5){" "}
+        Languages spoken besides English (0–3){" "}
         <select
-          id="education_level"
-          value={form.education_level}
-          onChange={(event) => setField("education_level", event.target.value)}
+          id="n_languages"
+          value={form.n_languages}
+          onChange={(event) => setField("n_languages", event.target.value)}
         >
           <option value="">not given</option>
-          {range(1, 5).map((value) => (
+          {range(0, 3).map((value) => (
             <option key={value}>{value}</option>
           ))}
         </select>

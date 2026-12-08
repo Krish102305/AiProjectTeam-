@@ -41,7 +41,7 @@ def api_pool():
     data = request.get_json(silent=True) or {}
     try:
         traveler = {"age": float(data["age"])}
-        for name in ["drinks", "smokes", "education_level"]:
+        for name in ["drinks", "smokes", "n_languages"]:
             value = data.get(name)
             traveler[name] = None if value in (None, "") else float(value)
     except (KeyError, TypeError, ValueError):
