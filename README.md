@@ -1,6 +1,6 @@
 # MESA
 
-> The live app deploys from https://github.com/Krish102305/mesa; this repo holds the same code.
+> Live at https://aiprojectteam-app-production.up.railway.app. Every push to `main` redeploys it.
 
 Progressive dinners for travelers in New York.
 
