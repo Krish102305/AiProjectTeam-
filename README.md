@@ -1,44 +1,95 @@
-# AiProjectTeam – Traveler Pools app
+# MESA
 
-Flask backend + a React page. Enter a traveler's age, drinks,
-smokes, education level and diet, click **Find my pool**, and the v1 model
-returns the traveler's pool (0–4), that pool's averages and the seating rule.
-The page also shows a 3-row sample from the `travelers` table in Postgres.
+> The live app deploys from https://github.com/Krish102305/mesa; this repo holds the same code.
+> The earlier v2 "Traveler Pools" class app is kept in [`v2-app/`](v2-app/).
 
-- `app.py`: serves the built page, `GET /api/travelers` (DB sample) and `POST /api/pool` (model)
-- `frontend/`: React + Vite page
-- `model/pools.py`: fitted K-Means parameters + decision logic only
-- `schema.sql`, `migrate.py`: create and load the `travelers` table from the
-  model repo's `data/profiles_clean.csv`
+Progressive dinners for travelers in New York. Join by 6:00 AM; at 6:30 AM (12 hours
+before dinner) you're seated with 4–6 fellow travelers and a group chat opens. At
+6:30 PM you walk three stops together. Each next stop is revealed by scanning the QR
+code on the table.
 
-Model fitting and evaluation live in
-[AiProjectTeam-model](https://github.com/Krish102305/AiProjectTeam-model).
+Features: accounts and onboarding, profile with photo and Instagram/Facebook,
+privacy switches, "Find a table" preferences (what you'd like to do + age range),
+table preview, group chat, QR reveals, interactive map, report/block, mutual
+contact swap, ratings, My nights, and an example table.
 
-## Run locally
+This is a separate app built on the team's v2 traveler-pool model
+(`model/pools.py`, copied unchanged from the AiProjectTeam- repo). The model runs
+**only on the server**: the browser never sees pools or centroids.
 
-Terminal 1 — backend. `python app.py` listens on port 5001, the same port
-Vite proxies `/api` to (`frontend/vite.config.js`). Port 5000 is often taken
-by AirPlay Receiver on macOS, so it is not the default. Set `PORT` only to
-use another port, and set `FLASK_PORT` to that same value before `npm run dev`.
+## How it fits together
+
+```
+Phone browser (React, built by Vite)
+      │ JSON + login cookie
+Flask (app.py) ── model/pools.py   v2 K-Means pools (age, drinks, smokes, diet, languages)
+      │           matching.py      pools + rules → tables of 4–6
+      │           night.py         the evening clock, matching at 5:45, QR codes
+      │           places.py        neighborhoods, areas, sample stops
+Postgres (schema.sql)
+```
+
+| File | What it does |
+|---|---|
+| `app.py` | Every API route: accounts, profile, privacy, tonight, unlock, safety, feedback |
+| `matching.py` | Seats people: same area + same pool first, no blocked pairs, budgets within one level, mixed genders, clash check |
+| `night.py` | Times of the night, runs matching once at 5:45 PM, unlock codes, icebreakers |
+| `places.py` | Location → neighborhood (coordinates are never stored), picks 3 walkable stops |
+| `db.py` | Postgres connection, runs `schema.sql`, seeds demo travelers |
+| `frontend/src` | The mobile app: `Tonight.jsx`, `Nights.jsx`, `Profile.jsx`, `Onboarding.jsx` |
+| `scripts/build_data.py` | Builds `data/neighborhoods.json` and `data/stops.json` from the team's NYC inspections CSV |
+
+## Matching rules
+
+1. The v2 model puts each person in one of 5 pools when they save their profile.
+2. At 6:30 AM, people who joined are grouped by area (13 areas across the five boroughs) and pool.
+3. Hard rules: blocked pairs never sit together; everyone's age range is respected both ways;
+   budgets within one level; strict diets get a fitting main course.
+4. People who picked the same kind of night (Classic dinner, Bar hop, Food crawl, Alcohol-free)
+   sit together first; the table's plan decides which kinds of stops it gets.
+5. Swaps mix genders and avoid the team's clash rules where possible.
+
+**Too few people** (agreed policy, in order): widen to neighboring areas → allow the
+next-closest pool → (demo only) fill seats with labeled sample travelers → allow a
+table of 3 → otherwise "not enough travelers nearby tonight" with a one-tap "join tomorrow".
+
+## Privacy
+
+- Tablemates see only your first name plus the fields you switch on (default: photo and interests).
+- Only people who shared a table with you can open your profile or photo.
+- Location is turned into a neighborhood name; coordinates are never saved.
+- Instagram/Facebook are hidden unless you switch them on, or you and a tablemate both choose to stay in touch.
+- Only people at your table can read its group chat; messages from people you blocked are hidden.
+- On the map, a locked stop is only shown as a circle around the current stop.
+- Delete account removes everything about you.
+
+## Run it locally
 
 ```bash
+cp .env.example .env          # then fill in DATABASE_URL and SECRET_KEY
 pip install -r requirements.txt
-echo 'DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DBNAME' > .env
-python migrate.py    # once: loads travelers from ../AiProjectTeam-model/data/profiles_clean.csv
-python app.py
+cd frontend && npm install && npm run build && cd ..
+python app.py                 # http://localhost:5000
 ```
 
-Terminal 2 — frontend:
+For frontend work, run `python app.py` and `cd frontend && npm run dev` (Vite proxies `/api`).
+
+Tests (use a throwaway database: the API test wipes it):
 
 ```bash
-cd frontend && npm install && npm run dev
+DATABASE_URL=postgresql://.../mesa_test python -m pytest -q
 ```
 
-Open the URL Vite prints (http://localhost:5173).
+## Demo mode
 
-## Deploy
+`DEMO_MODE=1` adds a **demo clock** (jump to 6:31 AM, 7:31 PM, …), 400 clearly
+labeled **sample travelers** (from the team's travelers data, invented first names),
+about 250 of whom join every night (`DEMO_CROWD=0` turns that off) and say hi in the
+group chat, and an on-screen **table card** with the QR code a partner venue would
+show. Leave it off in production.
 
-Build with the `Dockerfile` and set `DATABASE_URL` on the host. The image
-builds the React app, then Flask serves `frontend/dist`. The image reads
-`PORT` from the environment and defaults to 8000, separate from the local
-dev port.
+## Not built (by design)
+
+Swiping, voting, fees, premium, partner dashboard and payments. ID check is a
+placeholder. Stops are real NYC restaurants (grade A in city inspection data), shown as
+"sample stops": they are not partners and nothing is reserved.
