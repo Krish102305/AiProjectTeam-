@@ -86,6 +86,12 @@ python app.py                 # http://localhost:5001
 You need Postgres running and a database for `DATABASE_URL` (e.g. `createdb mesa`).
 The tables and sample travelers are created on first start.
 
+**Blank page or a spinner that never stops?** The page can't reach the backend. Keep
+`python app.py` running in its own terminal (it must say `Running on http://127.0.0.1:5001`)
+and read that terminal for the error: usually a missing `.env`, Postgres not running, or a
+database that doesn't exist yet (`createdb mesa`). The app also shows "Can't reach the MESA
+server" now instead of spinning.
+
 **Pulled an older version of this repo?** The frontend's packages changed, so reinstall them
 or Vite fails with `Failed to resolve import "leaflet/dist/leaflet.css"`:
 

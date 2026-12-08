@@ -23,6 +23,7 @@ export default function App() {
   const [user, setUser] = useState(undefined); // undefined = still loading
   const [tab, setTab] = useState("tonight");
   const [toast, setToast] = useState("");
+  const [down, setDown] = useState(false); // the backend didn't answer
   // The intro plays once per visit (each time the app is opened in a new tab).
   const [intro, setIntro] = useState(() => {
     try { return !sessionStorage.getItem("mesa-intro"); } catch { return true; }
@@ -38,14 +39,28 @@ export default function App() {
     notify.t = setTimeout(() => setToast(""), 3200);
   }, []);
 
-  useEffect(() => {
+  const start = useCallback(() => {
+    setDown(false);
     Promise.all([api("/config"), api("/me")]).then(([c, m]) => { setConfig(c); setUser(m.user); })
-      .catch(() => setUser(null));
+      .catch(() => setDown(true));
   }, []);
+  useEffect(() => { start(); }, [start]);
 
   useEffect(() => { window.scrollTo(0, 0); }, [tab]);
 
   const splash = intro && <Splash onDone={endIntro} />;
+  if (down) {
+    return (
+      <div className="loading" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, padding: 24, textAlign: "center" }}>
+        <h2>Can't reach the MESA server</h2>
+        <p className="muted small" style={{ maxWidth: 420 }}>
+          The page loaded, but the backend didn't answer. If you're running MESA on your computer, start it
+          with <code>python app.py</code> in the repo folder (it runs on port 5001) and check that terminal for errors.
+        </p>
+        <button className="btn accent" onClick={start}>Try again</button>
+      </div>
+    );
+  }
   if (user === undefined || !config) return <>{splash}<div className="loading"><Spinner /></div></>;
 
   const ctx = { config, user, setUser, notify, setTab };

@@ -41,7 +41,12 @@ def pool_for(p):
 
 
 def init(demo):
-    conn = connect()
+    try:
+        conn = connect()
+    except psycopg2.OperationalError as e:
+        raise SystemExit(f"\nMESA can't reach Postgres: {str(e).strip()}\n"
+                         "Check that Postgres is running, that the database in DATABASE_URL "
+                         "exists (e.g. `createdb mesa`), and the user name in DATABASE_URL.\n")
     with conn, conn.cursor() as cur:
         # Each server worker runs this on start; one at a time, or schema upgrades deadlock.
         cur.execute("SELECT pg_advisory_xact_lock(7171)")

@@ -2,6 +2,8 @@
 import base64
 import re
 import os
+import secrets
+import sys
 from datetime import datetime, timedelta, time
 from functools import wraps
 
@@ -15,12 +17,20 @@ import places
 
 load_dotenv()
 
+if not os.environ.get("DATABASE_URL"):
+    sys.exit("\nMESA can't start: DATABASE_URL isn't set.\n"
+             "Copy .env.example to .env and set DATABASE_URL to your Postgres database "
+             "(see 'Run it locally' in the README).\n")
+if not os.environ.get("SECRET_KEY"):
+    print("Note: SECRET_KEY isn't set in .env, so a random one is used and you'll be "
+          "logged out whenever the server restarts.", file=sys.stderr)
+
 DEMO = os.environ.get("DEMO_MODE") == "1"
 CROWD = DEMO and os.environ.get("DEMO_CROWD", "1") == "1"  # sample travelers join each night
 DIST = os.path.join(os.path.dirname(__file__), "frontend", "dist")
 
 app = Flask(__name__, static_folder=None)
-app.secret_key = os.environ["SECRET_KEY"]
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                   SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1",
                   PERMANENT_SESSION_LIFETIME=timedelta(days=30),
