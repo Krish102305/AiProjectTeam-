@@ -12,6 +12,7 @@ from flask import Flask, abort, jsonify, request, send_from_directory, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
+import discover
 import night
 import places
 
@@ -383,6 +384,7 @@ def _table_payload(table_id, user, t):
                 "reveal_at": reveal[i].isoformat() if reveal[i] else None}
         if item["unlocked"]:
             item.update(stop)
+            item["photo"] = discover.stop_photo(stop.get("cuisine"), stop.get("course"))
             item["icebreakers"] = night.icebreakers(table_id, i)
         elif i == unlocked:
             # the next stop: a circle around the current stop, never the place itself
@@ -894,6 +896,7 @@ def example_table():
                 "reveal_at": reveal[i].isoformat() if reveal[i] else None}
         if i == 0:
             item.update(s)
+            item["photo"] = discover.stop_photo(s.get("cuisine"), s.get("course"))
             item["icebreakers"] = night.icebreakers(user["id"], 0)
         shown.append(item)
     chat = []
@@ -963,6 +966,14 @@ def not_found(_e):
     if request.path.startswith("/api/"):
         return fail("Not found.", 404)
     return send_from_directory(DIST, "index.html")
+
+
+@app.get("/api/discover")
+def discover_feed():
+    """Home-page content: credited NYC food photos and the latest Eater NY headlines."""
+    day = now().date()
+    return jsonify(photos=discover.iconic(seed=day.toordinal(), n=max(1, min(16, request.args.get("n", 6, type=int)))),
+                   headlines=discover.headlines() if request.args.get("news", "1") == "1" else [])
 
 
 @app.get("/")

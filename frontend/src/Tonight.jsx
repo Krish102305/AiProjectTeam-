@@ -6,6 +6,7 @@ import { PersonSheet } from "./People.jsx";
 import StopMap from "./StopMap.jsx";
 import { ChatSheet, lastSeen, useMessages } from "./Chat.jsx";
 import { NightFields, Socials } from "./fields.jsx";
+import Discover, { StopPhoto } from "./Discover.jsx";
 
 const STAGE_NEWS = {
   setting: "Joining closed. We're setting the tables.",
@@ -173,6 +174,7 @@ function Open({ state, skew, act, user, setTab, config, setUser, notify, showExa
       </div>
       <ExampleButton onClick={showExample} />
       <PlanAhead state={state} act={act} />
+      <Discover />
       <div className="card stack">
         <span className="eyebrow">How the night goes</span>
         <Timeline times={state.times} />
@@ -216,6 +218,7 @@ function LateOpen({ state, skew, act, user, config, setUser, notify, showExample
       </div>
       <ExampleButton onClick={showExample} />
       <PlanAhead state={state} act={act} />
+      <Discover />
       <div className="card stack">
         <span className="eyebrow">How the night goes</span>
         <Timeline times={state.times} />
@@ -244,6 +247,7 @@ function Waiting({ state, skew, act, showExample }) {
       </div>
       <ExampleButton onClick={showExample} />
       <PlanAhead state={state} act={act} />
+      <Discover />
     </>
   );
 }
@@ -327,6 +331,7 @@ function Setting({ state, act, showExample }) {
       </div>
       <ExampleButton onClick={showExample} />
       <PlanAhead state={state} act={act} />
+      <Discover />
     </>
   );
 }
@@ -568,6 +573,7 @@ function StopCard({ stop, table, skew, started }) {
   const current = stop.n === table.unlocked;
   return (
     <div className="stop">
+      <StopPhoto photo={stop.photo} cuisine={stop.cuisine} />
       <div className="head">
         <div className="num">{stop.n}</div>
         <div className="grow"><div className="tiny muted">{clock(stop.time)} · {stop.course}</div>

@@ -75,6 +75,17 @@ table of 3 → otherwise "not enough travelers nearby tonight" with a one-tap "j
 - Before a stop is revealed, the map only shows a circle around the stop before it.
 - Delete account removes everything about you.
 
+## Photos and food news
+
+- **Photos** are openly licensed (public domain, CC0, CC BY or CC BY-SA) from Wikimedia
+  Commons. `scripts/fetch_photos.py` downloads them into `frontend/public/photos/` and
+  writes each author, license and source page to `data/photo_credits.json`. The app shows
+  that credit under every photo. NC/ND-licensed photos are never used. Stop cards show an
+  example of the cuisine and say it's not that restaurant's food.
+- **Food news** on the home screen is the latest headlines from Eater NY's public RSS feed
+  (`discover.py`, cached for an hour). Only the headline, author and date are shown, each
+  linking to the story on ny.eater.com.
+
 ## Run it locally
 
 ```bash

@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { api } from "./api.js";
 import { Logo, Sheet } from "./ui.jsx";
+import { Credit, useDiscover } from "./Discover.jsx";
 
 export default function Welcome({ setUser }) {
   const [mode, setMode] = useState(null); // "signup" | "login" | "terms"
-  const [photo, setPhoto] = useState(true);
+  const [photoOk, setPhotoOk] = useState(true);
+  const photo = useDiscover(false)?.photos?.[0];
 
   return (
     <div className="welcome light">
@@ -12,12 +14,13 @@ export default function Welcome({ setUser }) {
       <h1>Three stops.<br />Five strangers.<br /><em>One night</em> in New York.</h1>
       <p className="lede">Traveling alone? Join by 6 AM and we'll set your table, your route and your meeting spot.
         Each next stop is revealed as the night goes on.</p>
-      {photo && (
-        <div className="hero-photo">
-          {/* Optional: drop a photo you have the rights to at frontend/public/landing.jpg */}
-          <img src="/landing.jpg" alt="" onError={() => setPhoto(false)} />
-        </div>
+      {photo && photoOk && (
+        <figure className="hero-photo">
+          <img src={photo.src} alt={photo.caption} onError={() => setPhotoOk(false)} />
+          <figcaption>{photo.caption}</figcaption>
+        </figure>
       )}
+      {photo && photoOk && <Credit photo={photo} />}
       <div className="menu-card">
         <div className="eyebrow">Tonight's menu</div>
         <ol>
@@ -132,6 +135,12 @@ export function Terms({ onClose }) {
           <li>Gender is used only to balance tables. It is never shown.</li>
           <li>Your Instagram or Facebook is shared only if you and that person both choose to stay in touch.</li>
           <li>We don't sell your data. You can delete your account and data from Profile.</li>
+        </ul>
+        <h3>Photos and news</h3>
+        <ul>
+          <li>Food and city photos are openly licensed from Wikimedia Commons and credited under each photo.
+            Stop photos show an example of the cuisine, not that restaurant's food.</li>
+          <li>Food headlines link to Eater NY. MESA isn't affiliated with Eater or with any restaurant.</li>
         </ul>
         <button className="btn accent block" style={{ marginTop: 16 }} onClick={onClose}>Got it</button>
       </div>

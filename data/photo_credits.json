@@ -1,0 +1,314 @@
+{
+ "katz": {
+  "src": "/photos/katz.jpg",
+  "caption": "Katz's Delicatessen, Lower East Side",
+  "author": "ajay_suresh",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Katz%27s_Delicatessen_(51623899326).jpg"
+ },
+ "pizza": {
+  "src": "/photos/pizza.jpg",
+  "caption": "A New York slice",
+  "author": "Hungrydudes",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:NYPizzaPie.jpg"
+ },
+ "bagel": {
+  "src": "/photos/bagel.jpg",
+  "caption": "Bagel with cream cheese",
+  "author": "Renee Comet",
+  "license": "Public domain",
+  "license_url": "",
+  "source": "https://commons.wikimedia.org/wiki/File:NCI_cream_cheese_bagel.jpg"
+ },
+ "russ": {
+  "src": "/photos/russ.jpg",
+  "caption": "Russ & Daughters, Houston Street",
+  "author": "ajay_suresh",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Russ_%26_Daughters_(51624125108).jpg"
+ },
+ "chinatown": {
+  "src": "/photos/chinatown.jpg",
+  "caption": "Chinatown, Manhattan",
+  "author": "Famartin",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2024-05-20_13_32_04_View_west_along_East_Broadway_from_the_Manhattan_Bridge_in_Manhattan,_New_York_City,_New_York.jpg"
+ },
+ "littleitaly": {
+  "src": "/photos/littleitaly.jpg",
+  "caption": "Mulberry Street, Little Italy",
+  "author": "ajay_suresh",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Little_Italy_-_Manhattan_(51624758690).jpg"
+ },
+ "smorgasburg": {
+  "src": "/photos/smorgasburg.jpg",
+  "caption": "Smorgasburg, Brooklyn",
+  "author": "Alexander Rea",
+  "license": "CC BY-SA 2.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Cooking_Channel_at_Smorgasburg_34_(7509703888).jpg"
+ },
+ "oysterbar": {
+  "src": "/photos/oysterbar.jpg",
+  "caption": "Grand Central Oyster Bar",
+  "author": "Jazz Guy from New Jersey, United States",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Oyster_Bar,_Grand_Central_Terminal,_New_York_City_(4057303042).jpg"
+ },
+ "cheesecake": {
+  "src": "/photos/cheesecake.jpg",
+  "caption": "New York cheesecake",
+  "author": "zingyyellow",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Baked_cheesecake_with_raspberries_and_blueberries.jpg"
+ },
+ "halal": {
+  "src": "/photos/halal.jpg",
+  "caption": "A halal cart",
+  "author": "CaptJayRuffins",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Shah%27s_halal_food_cart_20181010_111456.jpg"
+ },
+ "eggcream": {
+  "src": "/photos/eggcream.jpg",
+  "caption": "An egg cream",
+  "author": "Lkapit",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Egg_cream.JPG"
+ },
+ "c-american": {
+  "src": "/photos/c-american.jpg",
+  "caption": "American",
+  "author": "Hongreddotbrewhouse",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:RedDot_Burger.jpg"
+ },
+ "c-french": {
+  "src": "/photos/c-french.jpg",
+  "caption": "French",
+  "author": "Petr Kratochvil",
+  "license": "CC0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "source": "https://commons.wikimedia.org/wiki/File:Croissant-Petr_Kratochvil.jpg"
+ },
+ "c-chinese": {
+  "src": "/photos/c-chinese.jpg",
+  "caption": "Chinese",
+  "author": "LeonardKong",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Chinese_DimSum_(9023590541).jpg"
+ },
+ "c-mexican": {
+  "src": "/photos/c-mexican.jpg",
+  "caption": "Mexican",
+  "author": "Larry Miller",
+  "license": "CC BY-SA 2.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:001_Tacos_de_carnitas,_carne_asada_y_al_pastor.jpg"
+ },
+ "c-korean": {
+  "src": "/photos/c-korean.jpg",
+  "caption": "Korean",
+  "author": "kallerna",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Korean_BBQ_Seoul.jpg"
+ },
+ "c-spanish": {
+  "src": "/photos/c-spanish.jpg",
+  "caption": "Spanish",
+  "author": "Jan Harenburg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:01_Paella_Valenciana_original.jpg"
+ },
+ "c-tapas": {
+  "src": "/photos/c-tapas.jpg",
+  "caption": "Tapas",
+  "author": "Elemaki",
+  "license": "CC BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:TapasenBarcelona.JPG"
+ },
+ "c-greek": {
+  "src": "/photos/c-greek.jpg",
+  "caption": "Greek",
+  "author": "EntaXoyas",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:%CE%95%CE%BB%CE%BB%CE%B7%CE%BD%CE%B9%CE%BA%CF%8C_%CE%A3%CE%BF%CF%85%CE%B2%CE%BB%CE%AC%CE%BA%CE%B9_-_panoramio.jpg"
+ },
+ "c-mideast": {
+  "src": "/photos/c-mideast.jpg",
+  "caption": "Middle Eastern",
+  "author": "Beyrouthhh at English Wikipedia",
+  "license": "CC BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Lebanese_style_hummus.jpg"
+ },
+ "c-latin": {
+  "src": "/photos/c-latin.jpg",
+  "caption": "Latin American",
+  "author": "Tamorlan",
+  "license": "CC BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Tapa_de_empanadillitas.JPG"
+ },
+ "c-caribbean": {
+  "src": "/photos/c-caribbean.jpg",
+  "caption": "Caribbean",
+  "author": "OUTography.com from Gilbert, AZ, USA",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:BBQJerk_Chicken.jpg"
+ },
+ "c-asian": {
+  "src": "/photos/c-asian.jpg",
+  "caption": "Asian",
+  "author": "Quercus acuta",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Shoyu_Ramen%EF%BC%88Tokyo_Ramen%EF%BC%89_-_01.jpg"
+ },
+ "c-thai": {
+  "src": "/photos/c-thai.jpg",
+  "caption": "Thai",
+  "author": "Takeaway",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Phat_Thai_kung_Chang_Khien_street_stall.jpg"
+ },
+ "c-icecream": {
+  "src": "/photos/c-icecream.jpg",
+  "caption": "Ice cream",
+  "author": "EquipmentAndConcepts",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Delicious_Gelato_on_display.jpg"
+ },
+ "c-coffee": {
+  "src": "/photos/c-coffee.jpg",
+  "caption": "Coffee",
+  "author": "Maxstein5",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Latte_with_winged_tulip_art.jpg"
+ },
+ "c-donut": {
+  "src": "/photos/c-donut.jpg",
+  "caption": "Donuts",
+  "author": "Evan-Amos",
+  "license": "Public domain",
+  "license_url": "",
+  "source": "https://commons.wikimedia.org/wiki/File:Glazed-Donut.jpg"
+ },
+ "chelsea": {
+  "src": "/photos/chelsea.jpg",
+  "caption": "Chelsea Market",
+  "author": "Ajay Suresh from New York, NY, USA",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Chelsea_Market_(49052085186).jpg"
+ },
+ "juniors": {
+  "src": "/photos/juniors.jpg",
+  "caption": "Junior's, Brooklyn",
+  "author": "Gnarly (Wikis Take Manhattan 2009 participant)",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Junior%27s_Restaurant_WTM3_Gnarly_0184.jpg"
+ },
+ "pastrami": {
+  "src": "/photos/pastrami.jpg",
+  "caption": "Pastrami on rye",
+  "author": "Erika39",
+  "license": "CC BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Pastrami-Sandwich.JPG"
+ },
+ "arthur": {
+  "src": "/photos/arthur.jpg",
+  "caption": "Arthur Avenue, the Bronx",
+  "author": "Leonard J. DeFrancisci",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur_Avenue_between_184th_and_186th_Street_in_the_Bronx,_New_York_City_001_crop.jpg"
+ },
+ "c-italian": {
+  "src": "/photos/c-italian.jpg",
+  "caption": "Italian",
+  "author": "David Adam Kess",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:(Pasta)_by_David_Adam_Kess_(pic.2).jpg"
+ },
+ "c-med": {
+  "src": "/photos/c-med.jpg",
+  "caption": "Mediterranean",
+  "author": "Unai Guerra",
+  "license": "CC BY-SA 2.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Petra_metzes.jpg"
+ },
+ "c-seafood": {
+  "src": "/photos/c-seafood.jpg",
+  "caption": "Seafood",
+  "author": "David Monniaux",
+  "license": "CC BY-SA 3.0",
+  "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Crassostrea_gigas_p1040848.jpg"
+ },
+ "c-steak": {
+  "src": "/photos/c-steak.jpg",
+  "caption": "Steakhouse",
+  "author": "Jon Sullivan",
+  "license": "Public domain",
+  "license_url": "",
+  "source": "https://commons.wikimedia.org/wiki/File:Steak_with_shitaki_mushrooms.jpg"
+ },
+ "c-bar": {
+  "src": "/photos/c-bar.jpg",
+  "caption": "Bar",
+  "author": "Ralf Roletschek",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:15-09-26-RalfR-WLC-0084.jpg"
+ },
+ "c-vegan": {
+  "src": "/photos/c-vegan.jpg",
+  "caption": "Vegetarian",
+  "author": "Scott Bauer, USDA ARS",
+  "license": "Public domain",
+  "license_url": "",
+  "source": "https://commons.wikimedia.org/wiki/File:Vegetarian_diet.jpg"
+ },
+ "c-japanese": {
+  "src": "/photos/c-japanese.jpg",
+  "caption": "Japanese",
+  "author": "chidorian from Japan",
+  "license": "CC BY-SA 2.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Sushi_platter.jpg"
+ },
+ "c-bakery": {
+  "src": "/photos/c-bakery.jpg",
+  "caption": "Bakery",
+  "author": "Marc-Lautenbacher",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Cupcakes,_chocolate_and_strawberry_flavour.jpg"
+ }
+}

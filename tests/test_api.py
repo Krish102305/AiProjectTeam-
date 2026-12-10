@@ -290,3 +290,18 @@ def test_language_rule():
     b = Person(id=2, pool=2, hub=1, age=30, languages=frozenset({"Japanese"}))
     c = Person(id=3, pool=2, hub=1, age=30, languages=frozenset({"English", "Japanese"}))
     assert not fits(b, [a]) and fits(c, [a]) and fits(b, [a, c])
+
+
+def test_discover_photos_are_credited(app, monkeypatch):
+    import discover
+    monkeypatch.setattr(discover, "headlines", lambda: [{"title": "T", "url": "https://ny.eater.com/x",
+                                                         "author": "A", "published": "2026-12-09", "source": "Eater NY"}])
+    d = app.test_client().get("/api/discover").get_json()
+    assert d["headlines"][0]["source"] == "Eater NY"
+    for p in d["photos"]:
+        assert p["author"] and p["license"] and p["source"].startswith("https://commons.wikimedia.org/")
+        assert discover.FREE_OK(p["license"])
+    for key, p in discover.PHOTOS.items():
+        assert discover.FREE_OK(p["license"]), key
+    if "c-japanese" in discover.PHOTOS:
+        assert discover.stop_photo("Japanese", "small")["key"] == "c-japanese"
