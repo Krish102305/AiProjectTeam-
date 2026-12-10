@@ -140,6 +140,7 @@ export function Terms({ onClose }) {
         <ul>
           <li>Food and city photos are openly licensed from Wikimedia Commons and credited under each photo.
             Stop photos show an example of the cuisine, not that restaurant's food.</li>
+          <li>Restaurant website and menu links come from OpenStreetMap (© OpenStreetMap contributors).</li>
           <li>Food headlines link to Eater NY. MESA isn't affiliated with Eater or with any restaurant.</li>
         </ul>
         <button className="btn accent block" style={{ marginTop: 16 }} onClick={onClose}>Got it</button>

@@ -385,6 +385,7 @@ def _table_payload(table_id, user, t):
         if item["unlocked"]:
             item.update(stop)
             item["photo"] = discover.stop_photo(stop.get("cuisine"), stop.get("course"))
+            item.update(places.links(stop))
             item["icebreakers"] = night.icebreakers(table_id, i)
         elif i == unlocked:
             # the next stop: a circle around the current stop, never the place itself
@@ -897,6 +898,7 @@ def example_table():
         if i == 0:
             item.update(s)
             item["photo"] = discover.stop_photo(s.get("cuisine"), s.get("course"))
+            item.update(places.links(s))
             item["icebreakers"] = night.icebreakers(user["id"], 0)
         shown.append(item)
     chat = []

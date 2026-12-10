@@ -10,6 +10,15 @@ HUBS = _geo["hubs"]
 NEIGHBORHOODS = _geo["neighborhoods"]
 HOOD_BY_NAME = {n["name"]: n for n in NEIGHBORHOODS}
 STOPS = json.loads((DATA / "stops.json").read_text())
+try:  # website/menu links matched from OpenStreetMap (scripts/match_links.py)
+    LINKS = json.loads((DATA / "stop_links.json").read_text())
+except (OSError, ValueError):
+    LINKS = {}
+
+
+def links(stop):
+    """The stop's own website and menu, when OpenStreetMap lists them."""
+    return dict(LINKS.get(f"{stop.get('name')}|{stop.get('address')}", {}))
 
 NYC_BOX = (40.49, 40.92, -74.27, -73.68)  # south, north, west, east
 NEARBY_KM = 4.5  # hubs closer than this count as "neighboring areas"
@@ -68,6 +77,10 @@ def _pick(rng, rows, near=None, avoid=(), limit_km=0.75, keep=None):
         if not close:  # nothing in walking range: take the nearest few
             close = sorted(rows, key=lambda r: km(near["lat"], near["lng"], r[3], r[4]))[:3]
         rows = close
+    # prefer places that list a website or menu, so the table can look ahead
+    linked = [r for r in rows if f"{r[0]}|{r[2]}" in LINKS]
+    if linked and rng.random() < 0.8:
+        rows = linked
     return rng.choice(rows)
 
 

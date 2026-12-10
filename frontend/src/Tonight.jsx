@@ -533,7 +533,7 @@ function TableViz({ table, onPick }) {
       <div className="top"><div className="flame" /></div>
       {everyone.map((p, i) => {
         const a = (Math.PI * 2 * i) / n + Math.PI / 2; // me at the bottom
-        const x = 50 + Math.cos(a) * 36, y = 46 + Math.sin(a) * 36;
+        const x = 50 + Math.cos(a) * 36, y = 50 + Math.sin(a) * 36; // avatar centers on a circle around the table
         return (
           <button key={p.id} className={`seat ${p.isMe ? "me" : ""}`} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${i * 0.08}s` }}
             onClick={() => !p.isMe && onPick(p)} aria-label={p.isMe ? "You" : `View ${p.first_name}`}>
@@ -586,6 +586,13 @@ function StopCard({ stop, table, skew, started }) {
           <span className="pill">Sample stop</span>
         </div>
         <p className="small muted"><Icon name="pin" className="ic" /> {stop.address}</p>
+        {(stop.menu || stop.website) && (
+          <div className="row links">
+            {stop.menu && <a className="btn ghost small" href={stop.menu} target="_blank" rel="noreferrer">Menu ↗</a>}
+            {stop.website && <a className="btn ghost small" href={stop.website} target="_blank" rel="noreferrer">Website ↗</a>}
+            <p className="credit" style={{ width: "100%", margin: 0 }}>Links via <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p>
+          </div>
+        )}
         {stop.diet_note && <p className="small" style={{ color: "var(--accent-2)" }}>{stop.diet_note}</p>}
         {current && (
           <>

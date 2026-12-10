@@ -82,6 +82,9 @@ table of 3 → otherwise "not enough travelers nearby tonight" with a one-tap "j
   writes each author, license and source page to `data/photo_credits.json`. The app shows
   that credit under every photo. NC/ND-licensed photos are never used. Stop cards show an
   example of the cuisine and say it's not that restaurant's food.
+- **Menu and website links** on stop cards come from OpenStreetMap (© OpenStreetMap
+  contributors, ODbL). `scripts/match_links.py` matches each stop by name within 120 m and
+  writes `data/stop_links.json`; stops without a confident match show no link.
 - **Food news** on the home screen is the latest headlines from Eater NY's public RSS feed
   (`discover.py`, cached for an hour). Only the headline, author and date are shown, each
   linking to the story on ny.eater.com.

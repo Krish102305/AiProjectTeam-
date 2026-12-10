@@ -305,3 +305,13 @@ def test_discover_photos_are_credited(app, monkeypatch):
         assert discover.FREE_OK(p["license"]), key
     if "c-japanese" in discover.PHOTOS:
         assert discover.stop_photo("Japanese", "small")["key"] == "c-japanese"
+
+
+def test_stop_links():
+    import places
+    assert places.LINKS, "data/stop_links.json should have matches"
+    key, link = next(iter(places.LINKS.items()))
+    name, address = key.split("|", 1)
+    assert places.links({"name": name, "address": address}) == link
+    assert all(v.startswith(("http://", "https://")) for l in places.LINKS.values() for v in l.values())
+    assert places.links({"name": "Nowhere", "address": "1 Fake St"}) == {}

@@ -226,13 +226,13 @@ textarea.input { resize: none; min-height: 84px; }
   background: var(--night); border: 2px solid var(--accent-2); }
 .timeline .t.done::before { background: var(--accent-2); }
 
-.table-viz { position: relative; width: 100%; aspect-ratio: 1; max-width: 330px; margin: 0 auto 8px; }
+.table-viz { position: relative; width: 100%; aspect-ratio: 1; max-width: 330px; margin: 0 auto 28px; }
 .table-viz .top { position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
   background: radial-gradient(circle at 50% 40%, #33312d, #242321); box-shadow: inset 0 0 0 1px rgba(255, 220, 190, 0.1), 0 30px 60px rgba(0, 0, 0, 0.45);
   display: grid; place-items: center; }
 .table-viz .top .flame { width: 12px; height: 20px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; animation: flicker 1.6s ease-in-out infinite;
   background: radial-gradient(circle at 50% 70%, #fff3c4, #f0a24a 60%, transparent 70%); filter: drop-shadow(0 0 14px rgba(240, 162, 74, 0.9)); }
-.table-viz .seat { position: absolute; transform: translate(-50%, -50%); background: none; border: 0; padding: 0; display: flex;
+.table-viz .seat { position: absolute; translate: -50% -28px; background: none; border: 0; padding: 0; display: flex;
   flex-direction: column; align-items: center; gap: 6px; color: var(--night-ink); animation: pop 0.45s ease both; }
 .table-viz .seat .avatar { box-shadow: 0 0 0 3px var(--night), 0 0 0 5px rgba(232, 163, 90, 0.5), 0 10px 24px rgba(0, 0, 0, 0.4); }
 .table-viz .seat.me .avatar { box-shadow: 0 0 0 3px var(--night), 0 0 0 5px var(--accent), 0 10px 24px rgba(0, 0, 0, 0.4); }
@@ -529,3 +529,5 @@ h1 em, h2 em, .welcome h1 em { color: inherit; }
 .news li + li { border-top: 1px solid var(--night-line); }
 .news a { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; color: inherit; text-decoration: none; }
 .news b { font-size: 15px; line-height: 1.3; }
+.stop .links { gap: 8px; flex-wrap: wrap; }
+.stop .links .btn { flex: 1; min-width: 120px; }
