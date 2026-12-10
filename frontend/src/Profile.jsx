@@ -2,16 +2,16 @@ import { useEffect, useState } from "react";
 import { api, BUDGET, DRINKS, SHARE_LABELS, SMOKES, STRICT } from "./api.js";
 import { Avatar, Icon, Logo, Sheet, Switch } from "./ui.jsx";
 import { alertsState, askForAlerts } from "./alerts.js";
-import { AboutFields, BioFields, FoodFields, HabitsFields, InterestsFields, NightFields, PhotoField, PlaceFields, SocialFields, TableSees } from "./fields.jsx";
+import { AboutFields, BioFields, FoodFields, HabitsFields, InterestsFields, NightFields, PlaceFields, SocialFields, TableSees } from "./fields.jsx";
 
 const SECTIONS = {
-  about: ["About you", AboutFields, ["first_name", "age", "gender"]],
-  bio: ["Hello line", BioFields, ["home_city", "bio"]],
+  about: ["About you", AboutFields, ["first_name", "birth_date", "gender"]],
+  bio: ["Home city & one-liner", BioFields, ["home_city", "bio"]],
   place: ["Location", PlaceFields, ["neighborhood"]],
   food: ["Food & budget", FoodFields, ["diet_type", "diet_strict", "budget"]],
-  habits: ["Drinks, smoking & languages", HabitsFields, ["drinks", "smokes", "n_languages"]],
+  habits: ["Drinks, smoking & languages", HabitsFields, ["drinks", "smokes", "languages"]],
   interests: ["Interests", InterestsFields, ["interests"]],
-  socials: ["Instagram & Facebook", SocialFields, ["instagram", "facebook"]],
+  socials: ["Stay in touch after the night", SocialFields, ["instagram", "facebook"]],
   night: ["Your kind of night", NightFields, ["plan", "age_min", "age_max"]],
 };
 
@@ -45,24 +45,24 @@ export default function Profile({ config, user, setUser, notify }) {
 
         <TableSees user={user} />
 
-        <span className="eyebrow" style={{ marginTop: 22 }}>Your profile</span>
+        <span className="eyebrow section">Your profile</span>
         <div className="list">
-          <Row icon="camera" label="Photo" value={user.photo ? "Added" : "Add one"} onClick={() => setEdit("photo")} />
-          <Row icon="user" label="About you" value={`${user.age}`} onClick={() => setEdit("about")} />
-          <Row icon="edit" label="Hello line" value={user.bio ? "Written" : "Add one"} onClick={() => setEdit("bio")} />
-          <Row icon="sparkle" label="Interests" value={`${user.interests.length} picked`} onClick={() => setEdit("interests")} />
-          <Row icon="insta" label="Instagram & Facebook" value={[user.instagram && `@${user.instagram}`, user.facebook].filter(Boolean).join(" · ") || "Add yours"} onClick={() => setEdit("socials")} />
+          <Row icon="user" label="About you" value={[GENDER_WORD[user.gender], user.age && `${user.age} years old`].filter(Boolean).join(", ")} onClick={() => setEdit("about")} />
+          <Row icon="edit" label="One-liner" value={user.bio ? `“${user.bio}”` : "Add one"} onClick={() => setEdit("bio")} />
+          <Row icon="pin" label="Home city" value={user.home_city || "Add it"} onClick={() => setEdit("bio")} />
+          <Row icon="sparkle" label="Interests" value={user.interests.length ? `${user.interests.length} picked` : "Optional"} onClick={() => setEdit("interests")} />
+          <Row icon="heart" label="Stay in touch" value={[user.instagram && `@${user.instagram}`, user.facebook].filter(Boolean).join(" · ") || "Add Instagram or Facebook"} onClick={() => setEdit("socials")} />
         </div>
 
-        <span className="eyebrow" style={{ marginTop: 22 }}>Preferences</span>
+        <span className="eyebrow section">Preferences</span>
         <div className="list">
           <Row icon="heart" label="Your kind of night" value={`${config.plans.find((x) => x.id === user.plan)?.name} · ages ${user.age_min}–${user.age_max >= 80 ? "80+" : user.age_max}`} onClick={() => setEdit("night")} />
           <Row icon="flame" label="Food & budget" value={`${user.diet_type === "none" ? "Anything" : `${STRICT[user.diet_strict]} ${user.diet_type}`} · ${BUDGET[user.budget - 1]}`} onClick={() => setEdit("food")} />
-          <Row icon="globe" label="Drinks, smoking & languages" value={`${DRINKS[user.drinks]} · ${SMOKES[user.smokes] === "No" ? "Non-smoker" : "Smokes"}`} onClick={() => setEdit("habits")} />
+          <Row icon="globe" label="Drinks, smoking & languages" value={`${(user.languages || []).join(", ") || "Add languages"} · ${DRINKS[user.drinks]}`} onClick={() => setEdit("habits")} />
           <Row icon="pin" label="Location" value={user.neighborhood} onClick={() => setEdit("place")} />
         </div>
 
-        <span className="eyebrow" style={{ marginTop: 22 }}>Privacy · what your table sees</span>
+        <span className="eyebrow section">Privacy · what your table sees</span>
         <div className="list">
           <div><Icon name="user" className="ic" /><span className="grow">First name</span><span className="small muted">Always</span></div>
           {config.shareable.map((key) => (
@@ -71,26 +71,17 @@ export default function Profile({ config, user, setUser, notify }) {
               <Switch on={share.has(key)} label={`Share ${SHARE_LABELS[key]}`} onChange={() => toggleShare(key)} /></div>
           ))}
         </div>
-        <p className="tiny muted">Tablemates only see what's switched on, and only after you share a table. Your email and exact location are never shown. Instagram and Facebook also show up when you both choose to stay in touch.</p>
+        <p className="tiny muted">Tablemates only see what's switched on, and only after you share a table. There are no photos on MESA. Your email, gender, birthday and exact location are never shown. Instagram and Facebook are shared only when you both choose to stay in touch after the night.</p>
       </div>
 
-      {edit === "photo" && (
-        <Sheet onClose={() => setEdit(null)}>
-          <div className="stack">
-            <h2>Your photo</h2>
-            <PhotoField user={user} setUser={(u) => { setUser(u); notify("Photo updated"); }} notify={notify} />
-            {user.photo && <button className="btn danger block small" onClick={async () => {
-              const r = await api("/me/photo", { method: "POST", body: { photo: "" } }); setUser(r.user); setEdit(null);
-            }}>Remove photo</button>}
-          </div>
-        </Sheet>
-      )}
       {edit && SECTIONS[edit] && <EditSheet section={SECTIONS[edit]} user={user} config={config} notify={notify}
         onSave={async (body) => (await save(body)) && setEdit(null)} onClose={() => setEdit(null)} />}
       {settings && <Settings user={user} setUser={setUser} save={save} notify={notify} onClose={() => setSettings(false)} />}
     </>
   );
 }
+
+const GENDER_WORD = { woman: "Woman", man: "Man", nonbinary: "Non-binary", undisclosed: "" };
 
 function Row({ icon, label, value, onClick }) {
   return (
@@ -173,7 +164,7 @@ function Settings({ user, setUser, save, notify, onClose }) {
         ) : (
           <div className="card flat stack">
             <b>Delete your account for good?</b>
-            <p className="small muted">This removes your profile, photo, nights and connections. It can't be undone.</p>
+            <p className="small muted">This removes your profile, nights and connections. It can't be undone.</p>
             <div className="row"><button className="btn ghost grow" onClick={() => setConfirm(false)}>Keep it</button>
               <button className="btn accent grow" style={{ background: "var(--danger)" }} onClick={remove}>Delete</button></div>
           </div>

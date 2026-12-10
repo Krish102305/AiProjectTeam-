@@ -6,14 +6,12 @@ import Onboarding from "./Onboarding.jsx";
 import Tonight from "./Tonight.jsx";
 import Nights from "./Nights.jsx";
 import Profile from "./Profile.jsx";
-import MapScreen from "./MapScreen.jsx";
 import Splash from "./Splash.jsx";
 import { WrapSheet } from "./Tonight.jsx";
 import { systemAlert } from "./alerts.js";
 
 const TABS = [
   ["tonight", "Tonight", "flame"],
-  ["map", "Map", "map"],
   ["nights", "My nights", "calendar"],
   ["profile", "Profile", "user"],
 ];
@@ -70,7 +68,6 @@ export default function App() {
   return (
     <div className="app">
       {tab === "tonight" && <Tonight {...ctx} />}
-      {tab === "map" && <MapScreen {...ctx} />}
       {tab === "nights" && <Nights {...ctx} />}
       {tab === "profile" && <Profile {...ctx} />}
       <nav className={`nav ${tab === "tonight" ? "dark" : ""}`} aria-label="Main">

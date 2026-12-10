@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import jsQR from "jsqr";
-import QRCode from "qrcode";
 import { api, calendarFile, clock, day, mapsLink } from "./api.js";
 import { systemAlert } from "./alerts.js";
 import { Avatar, Icon, Logo, Sheet, Spinner } from "./ui.jsx";
@@ -107,19 +105,16 @@ function Countdown({ to, skew }) {
 
 function Timeline({ times, upTo = 0 }) {
   const rows = [
-    [times.join_closes, "Joining closes"],
-    [times.match_at, "Tables & meeting place set · group chat opens"],
-    [times.late_closes, "Late seats close (we seat late joiners as tables fit)"],
     [times.checkin_from, "Check in at the meeting place"],
     [times.start, "Stop 1 · meet your table"],
-    [times.stop2, "Stop 2 · revealed by QR at the table"],
-    [times.stop3, "Stop 3 · revealed by QR at the table"],
+    [times.stop2, "Stop 2 · revealed 10 min into stop 1"],
+    [times.stop3, "Stop 3 · revealed 10 min into stop 2"],
   ];
   return (
     <div className="timeline">
       {rows.map(([t, label], i) => (
         <div key={label} className={`t ${i < upTo ? "done" : ""}`}>
-          <b className="serif">{clock(t)}</b> <span className="muted">· {label}</span>
+          <b>{clock(t)}</b> <span className="muted">· {label}</span>
         </div>
       ))}
     </div>
@@ -156,8 +151,8 @@ function Open({ state, skew, act, user, setTab, config, setUser, notify, showExa
           </>
         ) : (
           <>
-            <h2>You're in. <em className="italic">Dress for a walk.</em></h2>
-            <p className="muted">At 6:30 AM you'll see your group and the first stop, and the group chat opens.</p>
+            <h2>You're in. <em className="italic">Lay back, we've got you.</em></h2>
+            <p className="muted">At 6:30 AM you'll get a notification with your group, the meeting place and the group chat.</p>
             <button className="card row" onClick={() => setPrefs(true)} style={{ width: "100%", textAlign: "left", color: "inherit" }}>
               <span style={{ fontSize: 22 }}>{{ classic: "🍷", bars: "🍸", foodie: "🥟", sober: "🍵" }[user.plan]}</span>
               <span className="grow"><b>{plan?.name}</b><span className="small muted"> · ages {ages}</span></span>
@@ -176,13 +171,10 @@ function Open({ state, skew, act, user, setTab, config, setUser, notify, showExa
           </p>
         )}
       </div>
-      <button className="chat-btn" onClick={showExample}>
-        <Icon name="sparkle" className="ic" />
-        <span className="grow"><b>See an example table</b><div className="preview-line">Sample travelers, stops, map and group chat</div></span>
-        <Icon name="chev" className="ic" />
-      </button>
+      <ExampleButton onClick={showExample} />
+      <PlanAhead state={state} act={act} />
       <div className="card stack">
-        <span className="eyebrow">How the day goes</span>
+        <span className="eyebrow">How the night goes</span>
         <Timeline times={state.times} />
       </div>
       <div className="card row" onClick={() => setTab("profile")} style={{ cursor: "pointer" }}>
@@ -222,14 +214,11 @@ function LateOpen({ state, skew, act, user, config, setUser, notify, showExample
           <button className="btn ghost block" disabled={busy} onClick={() => join({ tomorrow: true })}>Join tomorrow night instead</button>
         )}
       </div>
-      <button className="chat-btn" onClick={showExample}>
-        <Icon name="sparkle" className="ic" />
-        <span className="grow"><b>See an example table</b><div className="preview-line">Sample travelers, meeting place, map and group chat</div></span>
-        <Icon name="chev" className="ic" />
-      </button>
+      <ExampleButton onClick={showExample} />
+      <PlanAhead state={state} act={act} />
       <div className="card stack">
-        <span className="eyebrow">How the day goes</span>
-        <Timeline times={state.times} upTo={2} />
+        <span className="eyebrow">How the night goes</span>
+        <Timeline times={state.times} />
       </div>
       {prefs && <PrefsSheet user={user} config={config} setUser={setUser} notify={notify} joined={false}
         onClose={() => setPrefs(false)} onJoin={() => join()} />}
@@ -237,21 +226,67 @@ function LateOpen({ state, skew, act, user, config, setUser, notify, showExample
   );
 }
 
-function Waiting({ state, skew, act }) {
+// Waiting for a late seat: a calm home screen, not a blocking loader.
+function Waiting({ state, skew, act, showExample }) {
   const [busy, setBusy] = useState(false);
   return (
-    <div className="setting">
-      <div className="candle-ring" />
-      <span className="eyebrow">You're on tonight's list</span>
-      <h1 style={{ marginTop: 12 }}>Finding you a table…</h1>
-      <p className="muted" style={{ marginTop: 10 }}>
-        As soon as a table of 4 nearby has a free seat, or enough people join to start a new one, you're in.
-        Your group, the meeting place and the chat show up right here.
-      </p>
-      <p className="tiny muted" style={{ marginTop: 22, marginBottom: 8 }}>We'll keep looking for</p>
-      <div style={{ display: "flex", justifyContent: "center" }}><Countdown to={state.times.late_closes} skew={skew} /></div>
-      <button className="btn ghost block" style={{ marginTop: 26 }} disabled={busy}
-        onClick={async () => { setBusy(true); await act("/tonight/cancel"); setBusy(false); }}>Stop looking</button>
+    <>
+      <div className="join-hero stack">
+        <span className="eyebrow">You're on tonight's list</span>
+        <h2>Lay back and relax. <em className="italic">We've got you covered.</em></h2>
+        <p className="muted">We're finding you a seat: a table nearby with room for one more, or a new one as other travelers join. You'll get a notification, and your table, meeting place and chat appear right here.</p>
+        <div>
+          <p className="tiny muted" style={{ marginBottom: 8 }}>We'll keep looking for</p>
+          <Countdown to={state.times.late_closes} skew={skew} />
+        </div>
+        <button className="btn ghost block" disabled={busy}
+          onClick={async () => { setBusy(true); await act("/tonight/cancel"); setBusy(false); }}>Stop looking</button>
+      </div>
+      <ExampleButton onClick={showExample} />
+      <PlanAhead state={state} act={act} />
+    </>
+  );
+}
+
+function ExampleButton({ onClick }) {
+  return (
+    <button className="chat-btn" onClick={onClick}>
+      <Icon name="sparkle" className="ic" />
+      <span className="grow"><b>See an example table</b><div className="preview-line">Sample travelers, meeting place, route and group chat</div></span>
+      <Icon name="chev" className="ic" />
+    </button>
+  );
+}
+
+// Book any of the next nights now; each table is still set at 6:30 AM that morning.
+function PlanAhead({ state, act }) {
+  const [busy, setBusy] = useState(null);
+  const base = new Date(`${state.now.slice(0, 10)}T12:00:00`);
+  const nights = Array.from({ length: state.book_ahead_days }, (_, i) => {
+    const d = new Date(base.getTime() + (i + 1) * 864e5);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }).filter((n) => n !== state.night);
+  const toggle = async (n) => {
+    setBusy(n);
+    await act(state.booked.includes(n) ? "/tonight/cancel" : "/tonight/join", { night: n });
+    setBusy(null);
+  };
+  return (
+    <div className="card stack">
+      <span className="eyebrow">Plan ahead</span>
+      <p className="small muted">Know where you'll be this week? Book now. Each night's table is still set at 6:30 AM that morning, with whoever's joined.</p>
+      <div className="nights-row">
+        {nights.map((n) => {
+          const on = state.booked.includes(n);
+          return (
+            <button key={n} className={`night-chip ${on ? "on" : ""}`} disabled={busy === n} onClick={() => toggle(n)} aria-pressed={on}>
+              <span>{day(n, { weekday: "short" })}</span>
+              <b>{day(n, { day: "numeric" })}</b>
+              <small>{on ? "Booked" : "Book"}</small>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -282,14 +317,17 @@ function PrefsSheet({ user, config, setUser, notify, joined, onClose, onJoin }) 
   );
 }
 
-function Setting() {
+function Setting({ state, act, showExample }) {
   return (
-    <div className="setting">
-      <div className="candle-ring" />
-      <span className="eyebrow">6:00 AM · joining closed</span>
-      <h1 style={{ marginTop: 12 }}>Setting the tables…</h1>
-      <p className="muted" style={{ marginTop: 10 }}>We're seating you with travelers you'll get along with. Your group and the chat show up here at 6:30 AM.</p>
-    </div>
+    <>
+      <div className="join-hero stack">
+        <span className="eyebrow">Tables are being set</span>
+        <h2>Lay back and relax. <em className="italic">We've got you covered.</em></h2>
+        <p className="muted">We're seating you with travelers you'll get along with. You'll get a notification at 6:30 AM with your group, the meeting place and the chat.</p>
+      </div>
+      <ExampleButton onClick={showExample} />
+      <PlanAhead state={state} act={act} />
+    </>
   );
 }
 
@@ -314,7 +352,6 @@ function Seated({ state, skew, refresh, act, config, notify, user, table }) {
   const t = table || state.table;
   const example = !!t.example;
   const [person, setPerson] = useState(null);
-  const [scan, setScan] = useState(false);
   const [wrap, setWrap] = useState(false);
   const [chat, setChat] = useState(false);
   const unlockedStops = t.stops.filter((s) => s.unlocked);
@@ -335,7 +372,7 @@ function Seated({ state, skew, refresh, act, config, notify, user, table }) {
       {t.after && <AfterPlans table={t} notify={notify} example={example} />}
       <StopMap stops={unlockedStops} current={t.unlocked} />
       {t.stops.map((s) => (
-        <StopCard key={s.n} stop={s} table={t} onScan={() => setScan(true)} started={started} example={example} />
+        <StopCard key={s.n} stop={s} table={t} skew={skew} started={started} />
       ))}
       {t.wrap_open && (
         <div className="join-hero stack center">
@@ -347,7 +384,6 @@ function Seated({ state, skew, refresh, act, config, notify, user, table }) {
       )}
       <p className="tiny muted center">Stops are sample venues from NYC inspection data. They aren't partners and nothing is reserved.</p>
       {person && <PersonSheet person={person} tableId={t.id} config={config} notify={notify} onClose={() => { setPerson(null); refresh(); }} />}
-      {scan && <ScanSheet state={state} refresh={refresh} notify={notify} onClose={() => setScan(false)} />}
       {wrap && <WrapSheet table={t} user={user} notify={notify} onClose={() => { setWrap(false); refresh(); }} />}
       {chat && <ChatSheet table={t} people={t.people} notify={notify} onClose={() => setChat(false)} readOnly={example} preset={example ? t.chat : undefined} />}
     </>
@@ -509,7 +545,7 @@ function TableViz({ table, onPick }) {
   );
 }
 
-function StopCard({ stop, table, onScan, started, example }) {
+function StopCard({ stop, table, skew, started }) {
   const isNext = !stop.unlocked && stop.n === table.unlocked + 1;
   if (!stop.unlocked) {
     return (
@@ -517,15 +553,13 @@ function StopCard({ stop, table, onScan, started, example }) {
         <div className="head">
           <div className="num">{stop.n}</div>
           <div className="grow"><div className="tiny muted">{clock(stop.time)} · {stop.course}</div>
-            <h3>Revealed at the table</h3></div>
+            <h3>Revealed at {clock(stop.reveal_at)}</h3></div>
           <Icon name="lock" className="ic" />
         </div>
         <div className="body stack">
           <p className="small muted"><Icon name="walk" className="ic" /> About {stop.walk} min walk from stop {stop.n - 1}</p>
-          {isNext && !example && (
-            <button className="btn light block" onClick={onScan} disabled={!started}>
-              <Icon name="qr" className="ic" /> {started ? "Scan the table card" : "Unlocks after 6:30 PM"}
-            </button>
+          {isNext && started && (
+            <p className="small" style={{ color: "var(--accent-2)" }}><Icon name="clock" className="ic" /> Revealed in <InlineCountdown to={stop.reveal_at} skew={skew} />. We'll send you a notification.</p>
           )}
         </div>
       </div>
@@ -557,108 +591,6 @@ function StopCard({ stop, table, onScan, started, example }) {
           </>
         )}
       </div>
-    </div>
-  );
-}
-
-// ---------- QR scan ----------
-
-function ScanSheet({ state, refresh, notify, onClose }) {
-  const video = useRef(null);
-  const [camera, setCamera] = useState("starting"); // starting | on | off
-  const [code, setCode] = useState("");
-  const [card, setCard] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const done = useRef(false);
-
-  const submit = useCallback(async (value) => {
-    if (done.current) return;
-    done.current = true;
-    setBusy(true);
-    try {
-      await api("/unlock", { method: "POST", body: { code: value } });
-      await refresh(); // announces "Stop N is revealed!"
-      onClose();
-    } catch (e) { notify(e.message); done.current = false; setBusy(false); }
-  }, [refresh, notify, onClose]);
-
-  useEffect(() => {
-    let stream, raf;
-    const canvas = document.createElement("canvas");
-    (async () => {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        video.current.srcObject = stream;
-        await video.current.play();
-        setCamera("on");
-        const tick = () => {
-          const v = video.current;
-          if (v && v.videoWidth) {
-            canvas.width = v.videoWidth; canvas.height = v.videoHeight;
-            const g = canvas.getContext("2d", { willReadFrequently: true });
-            g.drawImage(v, 0, 0);
-            const hit = jsQR(g.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
-            if (hit?.data?.startsWith("MESA:")) { submit(hit.data); return; }
-          }
-          raf = requestAnimationFrame(tick);
-        };
-        tick();
-      } catch { setCamera("off"); }
-    })();
-    return () => { cancelAnimationFrame(raf); stream?.getTracks().forEach((t) => t.stop()); };
-  }, [submit]);
-
-  async function showCard() {
-    try {
-      const c = await api("/table-card");
-      c.img = await QRCode.toDataURL(c.payload, { margin: 1, width: 440, color: { dark: "#1d1815", light: "#fffcf7" } });
-      setCard(c);
-    } catch (e) { notify(e.message); }
-  }
-
-  return (
-    <Sheet onClose={onClose} dark>
-      <div className="stack">
-        <h2>Scan the table card</h2>
-        <p className="muted small">Your server brings a card with a QR code. Scan it to reveal where you're walking next.</p>
-        {camera !== "off" ? (
-          <div className="scanner"><video ref={video} playsInline muted /><div className="frame" /></div>
-        ) : (
-          <div className="card center small muted">Camera isn't available. Type the 6-letter code from the card instead.</div>
-        )}
-        <span className="eyebrow">Or type the code</span>
-        <CodeInput value={code} onChange={setCode} />
-        <button className="btn glow block" disabled={code.length < 6 || busy} onClick={() => submit(code)}>Reveal the next stop</button>
-        {state.demo && !card && <button className="btn ghost block small" onClick={showCard}>Demo: show the table card</button>}
-        {card && (
-          <div className="qr-card">
-            <span className="eyebrow">Table card · {card.stop}</span>
-            <img src={card.img} alt="Table QR code" />
-            <p className="tiny muted">Code</p>
-            <p className="serif" style={{ fontSize: 28, letterSpacing: "0.2em" }}>{card.code}</p>
-            <p className="tiny muted" style={{ marginTop: 8 }}>In real life the venue shows this. Scan it from a second phone, or type the code above.</p>
-          </div>
-        )}
-      </div>
-    </Sheet>
-  );
-}
-
-function CodeInput({ value, onChange }) {
-  const refs = useRef([]);
-  const set = (i, ch) => {
-    const chars = value.padEnd(6, " ").split("");
-    chars[i] = ch.toUpperCase().slice(-1) || " ";
-    onChange(chars.join("").replace(/\s+$/, "").replace(/ /g, ""));
-    if (ch && i < 5) refs.current[i + 1]?.focus();
-  };
-  return (
-    <div className="code-input" onPaste={(e) => { e.preventDefault(); onChange(e.clipboardData.getData("text").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6)); }}>
-      {Array.from({ length: 6 }, (_, i) => (
-        <input key={i} ref={(el) => (refs.current[i] = el)} inputMode="text" autoCapitalize="characters" maxLength={2}
-          value={value[i] || ""} aria-label={`Code letter ${i + 1}`} onChange={(e) => set(i, e.target.value)}
-          onKeyDown={(e) => e.key === "Backspace" && !value[i] && i > 0 && refs.current[i - 1]?.focus()} />
-      ))}
     </div>
   );
 }
@@ -757,8 +689,8 @@ const MOMENTS = [
   ["12:00", "12:00 PM", "Join late"],
   ["17:50", "5:50 PM", "Check in · after plans"],
   ["18:31", "6:31 PM", "At stop 1"],
-  ["19:31", "7:31 PM", "Scan for stop 2"],
-  ["20:46", "8:46 PM", "Scan for stop 3"],
+  ["18:41", "6:41 PM", "Stop 2 revealed"],
+  ["19:41", "7:41 PM", "Stop 3 revealed"],
   ["21:31", "9:31 PM", "Rate & connect"],
 ];
 

@@ -4,7 +4,8 @@ The model (model/pools.py) has already put each person in a pool. Here we:
   1. seat people with others from the same area and the same pool,
   2. never seat two people who blocked each other,
   3. keep budgets within one level,
-  4. respect everyone's age range (both ways),
+  4. respect everyone's age range (both ways) and make sure everyone shares a language
+     with someone at the table,
   5. seat people who want the same kind of night together first,
   6. balance genders and avoid the team's clash rules where a swap allows it.
 
@@ -39,6 +40,7 @@ class Person:
     age_min: int = 18
     age_max: int = 99
     plan: str = "classic"
+    languages: frozenset = frozenset()
 
 
 @dataclass
@@ -58,6 +60,10 @@ def fits(p, people):
     if any(o.id in p.blocked or p.id in o.blocked for o in people):
         return False
     if any(not (o.age_min <= p.age <= o.age_max and p.age_min <= o.age <= p.age_max) for o in people):
+        return False
+    # everyone can talk to someone: share a language with at least one person already seated
+    if p.languages and people and any(o.languages for o in people) \
+            and not any(p.languages & o.languages for o in people if o.languages):
         return False
     budgets = [o.budget for o in people] + [p.budget]
     return max(budgets) - min(budgets) <= 1

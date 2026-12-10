@@ -37,8 +37,8 @@ export const SMOKES = ["No", "Sometimes", "Yes"];
 export const STRICT = ["Flexible", "Mostly", "Strictly"];
 export const BUDGET = ["$", "$$", "$$$"];
 export const SHARE_LABELS = {
-  photo: "Photo", age: "Age", home_city: "Home city", languages: "Languages",
-  bio: "Bio", interests: "Interests", socials: "Instagram & Facebook",
+  age: "Age", home_city: "Home city", languages: "Languages",
+  bio: "One-liner", interests: "Interests",
 };
 
 // A calendar file for the meeting, so it lands in the phone's calendar with a reminder.

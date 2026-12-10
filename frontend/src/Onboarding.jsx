@@ -1,26 +1,26 @@
 import { useState } from "react";
 import { api } from "./api.js";
 import { Icon, Logo } from "./ui.jsx";
-import { AboutFields, BioFields, FoodFields, HabitsFields, InterestsFields, PhotoField, PlaceFields, SocialFields, TableSees } from "./fields.jsx";
+import { AboutFields, ageFrom, BioFields, FoodFields, HabitsFields, InterestsFields, PlaceFields, SocialFields, TableSees } from "./fields.jsx";
 
 const STEPS = [
   { title: "Let's set your place", sub: "First, the basics.", Fields: AboutFields,
-    ok: (f) => f.first_name?.trim() && f.age >= 18 && f.gender, keys: ["first_name", "age", "gender"] },
+    ok: (f, c) => f.first_name?.trim() && ageFrom(f.birth_date) >= c.min_age && f.gender, keys: ["first_name", "birth_date", "gender"] },
   { title: "Where are you staying?", sub: "We seat you with travelers nearby, so every stop is a short walk.", Fields: PlaceFields,
     ok: (f) => f.neighborhood, keys: ["neighborhood"] },
   { title: "How do you eat?", sub: "So every stop works for everyone at the table.", Fields: FoodFields,
     ok: () => true, keys: ["diet_type", "diet_strict", "budget"] },
   { title: "A few table manners", sub: "These help us seat you with people you'll click with.", Fields: HabitsFields,
-    ok: (f) => f.drinks != null && f.smokes != null, keys: ["drinks", "smokes", "n_languages"] },
-  { title: "What lights you up?", sub: "Pick at least three. They're the best conversation starters.", Fields: InterestsFields,
-    ok: (f) => (f.interests || []).length >= 3, keys: ["interests"] },
-  { title: "Say hello", sub: "Optional, but tables warm up faster with a face and a line.", Fields: null,
-    ok: () => true, keys: ["home_city", "bio", "instagram", "facebook"] },
+    ok: (f) => f.drinks != null && f.smokes != null && (f.languages || []).length > 0, keys: ["drinks", "smokes", "languages"] },
+  { title: "What lights you up?", sub: "Optional. Shared interests make great conversation starters.", Fields: InterestsFields,
+    ok: () => true, keys: ["interests"] },
+  { title: "Say hello", sub: "No photos on MESA: your table meets the real you at the first stop.", Fields: null,
+    ok: (f) => !!f.home_city?.trim(), keys: ["home_city", "bio", "instagram", "facebook"] },
 ];
 
 export default function Onboarding({ config, user, setUser, notify }) {
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState({ ...user, n_languages: user.n_languages || 1, diet_type: user.diet_type || "none", budget: user.budget || 2 });
+  const [form, setForm] = useState({ ...user, languages: user.languages || [], diet_type: user.diet_type || "none", budget: user.budget || 2 });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const s = STEPS[step];
@@ -30,14 +30,14 @@ export default function Onboarding({ config, user, setUser, notify }) {
     setBusy(true);
     setError("");
     try {
-      const body = Object.fromEntries(s.keys.map((k) => [k, form[k] ?? (k === "n_languages" ? 1 : form[k])]));
+      const body = Object.fromEntries(s.keys.map((k) => [k, form[k]]));
       const { user: u } = await api("/me", { method: "PUT", body });
       // What's on screen wins: the server copy can still have blanks for later steps.
       setForm((f) => ({ ...u, ...f }));
       if (step < STEPS.length - 1) { setStep(step + 1); window.scrollTo(0, 0); }
       else if (u.onboarded) { setUser(u); notify("You're all set. Welcome to MESA."); }
       else {
-        const gap = STEPS.findIndex((st) => st.keys.some((k) => u[k] == null && !["home_city", "bio", "instagram", "facebook"].includes(k)));
+        const gap = STEPS.findIndex((st) => !st.ok(u, config));
         setError("One answer didn't save. Taking you back to it.");
         if (gap >= 0) setStep(gap);
       }
@@ -60,17 +60,17 @@ export default function Onboarding({ config, user, setUser, notify }) {
           </div>
           {s.Fields ? <s.Fields form={form} set={set} config={config} notify={notify} /> : (
             <div className="stack">
-              <PhotoField user={user} setUser={(u) => { setUser({ ...u, onboarded: false }); }} notify={notify} />
               <BioFields form={form} set={set} />
+              <span className="eyebrow" style={{ marginTop: 10 }}>For after the night</span>
               <SocialFields form={form} set={set} />
-              <TableSees user={{ ...form, photo: user.photo }} />
+              <TableSees user={form} />
               <p className="tiny muted center">You can choose exactly what your table sees in Profile → Privacy.</p>
             </div>
           )}
         </div>
         <div className="ob-foot stack">
           {error && <p className="error">{error}</p>}
-          <button className="btn accent block big" disabled={!s.ok(form) || busy} onClick={next}>
+          <button className="btn accent block big" disabled={!s.ok(form, config) || busy} onClick={next}>
             {step === STEPS.length - 1 ? "Finish" : "Continue"}
           </button>
         </div>

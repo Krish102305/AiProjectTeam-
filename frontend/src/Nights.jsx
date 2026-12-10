@@ -4,6 +4,8 @@ import { Avatar, Icon, Logo, Spinner } from "./ui.jsx";
 import { PersonSheet } from "./People.jsx";
 
 export default function Nights({ config, notify, setTab }) {
+  const cancel = (n) => api("/tonight/cancel", { method: "POST", body: { night: n } })
+    .then(() => { notify("Booking cancelled"); load(); }).catch((e) => notify(e.message));
   const [data, setData] = useState(null);
   const [person, setPerson] = useState(null);
 
@@ -36,8 +38,8 @@ export default function Nights({ config, notify, setTab }) {
             <div className="avatar" style={{ width: 48, height: 48, background: "var(--accent)", borderRadius: 14, fontSize: 16 }}>
               {day(n, { day: "numeric" })}
             </div>
-            <div className="grow"><b>{day(n)}</b><p className="small muted">Tables set at 6:30 AM · dinner at 6:30 PM</p></div>
-            <span className="pill good"><Icon name="check" />Joined</span>
+            <div className="grow"><b>{day(n)}</b><p className="small muted">You're booked. Your table is set at 6:30 AM that morning, and the surprise starts at 6:30 PM.</p></div>
+            <button className="link small" onClick={() => cancel(n)}>Cancel</button>
           </div>
         ))}
 
@@ -74,7 +76,7 @@ export default function Nights({ config, notify, setTab }) {
             <div style={{ padding: "14px 18px" }} className="stack">
               {t.stops.map((s) => (
                 <div key={s.n} className="row small">
-                  <span className="serif" style={{ width: 18, color: "var(--accent)" }}>{s.n}</span>
+                  <span className="bold" style={{ width: 18, color: "var(--accent)" }}>{s.n}</span>
                   <span className="grow">{s.unlocked ? <><b>{s.name}</b> <span className="muted">· {s.cuisine}</span></> : <span className="muted">Not revealed</span>}</span>
                 </div>
               ))}

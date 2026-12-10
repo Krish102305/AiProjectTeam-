@@ -56,12 +56,39 @@ def init(demo):
             if cur.fetchone()["n"] == 0:
                 seed_samples(cur)
             # sample travelers' table preferences (idempotent)
-            cur.execute("""UPDATE users SET age_min = GREATEST(18, age - 10), age_max = age + 12,
+            cur.execute("""UPDATE users SET age_min = GREATEST(21, age - 10), age_max = age + 12,
                            plan = CASE WHEN drinks = 0 THEN 'sober'
                                        ELSE (ARRAY['classic','classic','bars','foodie'])[1 + id % 4] END,
-                           share = '{age,home_city,bio,interests,languages,socials}'
+                           share = '{age,home_city,bio,interests,languages}',
+                           age = GREATEST(age, 21)
                            WHERE is_sample""")
+            seed_languages(cur)
     conn.close()
+
+
+CITY_LANGUAGE = {"Amsterdam": "Dutch", "Berlin": "German", "Cape Town": "Afrikaans", "Lisbon": "Portuguese",
+                 "Madrid": "Spanish", "Mexico City": "Spanish", "Milan": "Italian", "Mumbai": "Hindi",
+                 "Paris": "French", "Seoul": "Korean", "São Paulo": "Portuguese", "Tokyo": "Japanese",
+                 "Toronto": "French"}
+EXTRA = ["Spanish", "French", "German", "Italian", "Portuguese", "Mandarin", "Arabic", "Japanese"]
+
+
+def seed_languages(cur):
+    """Demo only: sample travelers speak English, their home city's language, and maybe more,
+    as many as their n_languages answer."""
+    cur.execute("SELECT id, home_city, n_languages FROM users WHERE is_sample AND languages = '{}'")
+    for r in cur.fetchall():
+        langs = ["English"]
+        native = CITY_LANGUAGE.get(r["home_city"])
+        if native and (r["n_languages"] or 1) >= 2:
+            langs.append(native)
+        for extra in EXTRA[r["id"] % len(EXTRA):] + EXTRA:
+            if len(langs) >= (r["n_languages"] or 1):
+                break
+            if extra not in langs:
+                langs.append(extra)
+        cur.execute("UPDATE users SET languages = %s, n_languages = %s WHERE id = %s",
+                    (langs, len(langs), r["id"]))
 
 
 def seed_samples(cur):

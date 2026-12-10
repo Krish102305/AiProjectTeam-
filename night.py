@@ -1,6 +1,5 @@
-"""One MESA night: the clock, matching at 6:30 AM, late joins, and unlock codes."""
+"""One MESA night: the clock, matching at 6:30 AM, late joins, and when each stop is revealed."""
 import random
-import secrets
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -20,7 +19,7 @@ STOP2 = time(19, 30)
 STOP3 = time(20, 45)
 WRAP = time(21, 30)
 
-CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I
+REVEAL_AFTER = timedelta(minutes=10)  # the next stop is revealed 10 minutes into the current one
 
 ICEBREAKERS = [
     "What's the best thing you've eaten on this trip so far?",
@@ -66,8 +65,15 @@ def icebreakers(table_id, stop):
     return rng.sample(ICEBREAKERS, 2)
 
 
-def new_code():
-    return "".join(secrets.choice(CODE_LETTERS) for _ in range(6))
+def reveal_times(day):
+    """When stop 2 and stop 3 are revealed."""
+    when = times(day)
+    return [when["start"] + REVEAL_AFTER, when["stop2"] + REVEAL_AFTER]
+
+
+def revealed(day, t):
+    """How many of the three stops are revealed at time t (stop 1 is known from 6:30 AM)."""
+    return 1 + sum(t >= r for r in reveal_times(day))
 
 
 CROWD_SIZE = 250  # demo: sample travelers who "join" each night
@@ -95,7 +101,7 @@ def _person(row, blocked):
         smokes=row["smokes"] or 0, diet_strict=row["diet_strict"],
         budget=row["budget"], blocked=blocked.get(row["id"], set()),
         sample=row["is_sample"], age_min=row["age_min"], age_max=row["age_max"],
-        plan=row["plan"])
+        plan=row["plan"], languages=frozenset(row["languages"] or ()))
 
 
 def run_matching(cur, day, demo):
@@ -127,7 +133,7 @@ def run_matching(cur, day, demo):
 
 
 def save_table(cur, day, t, demo):
-    """Store one formed table: its stops, codes and seats. Returns the table id."""
+    """Store one formed table: its stops and seats. Returns the table id."""
     ids = [p.id for p in t.people]
     cur.execute("SELECT id, diet_type, diet_strict FROM users WHERE id = ANY(%s)", (ids,))
     diets = sorted({r["diet_type"] for r in cur.fetchall()
@@ -138,7 +144,7 @@ def save_table(cur, day, t, demo):
     stops = places.pick_stops(t.hub, seed, diets, plan)
     cur.execute("""INSERT INTO tables (night, hub, plan, stops, codes, clash, note)
                    VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id""",
-                (day, t.hub, plan, _json(stops), [new_code(), new_code()],
+                (day, t.hub, plan, _json(stops), [],
                  matching.clashes(t.people), t.note))
     table_id = cur.fetchone()["id"]
     if demo:
@@ -186,12 +192,12 @@ def place_waiting(cur, day, demo):
     if not waiting:
         return []
     blocked = _blocks(cur)
-    cur.execute("""SELECT s.table_id, t.hub, t.unlocked, u.* FROM seats s
+    cur.execute("""SELECT s.table_id, t.hub, u.* FROM seats s
                    JOIN tables t ON t.id = s.table_id JOIN users u ON u.id = s.user_id
                    WHERE s.night = %s""", (day,))
     tables = {}
     for r in cur.fetchall():
-        tables.setdefault(r["table_id"], {"hub": r["hub"], "unlocked": r["unlocked"], "people": []})
+        tables.setdefault(r["table_id"], {"hub": r["hub"], "people": []})
         tables[r["table_id"]]["people"].append(_person(r, blocked))
 
     seated, rest = [], []
@@ -199,7 +205,7 @@ def place_waiting(cur, day, demo):
         p = _person(row, blocked)
         area = {p.hub} | places.nearby_hubs(p.hub)
         options = [(tid, t) for tid, t in tables.items()
-                   if t["hub"] in area and t["unlocked"] == 1
+                   if t["hub"] in area
                    and 3 <= len(t["people"]) < LATE_TABLE and matching.fits(p, t["people"])]
         if not options:
             rest.append(p)

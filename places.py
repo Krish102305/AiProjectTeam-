@@ -112,19 +112,6 @@ def pick_stops(hub, seed, diets=(), plan="classic"):
     return out
 
 
-def map_spots(hub):
-    """Sample places in one area for the explore map."""
-    kind_of = {"start": "bar", "small": "dinner", "main": "dinner", "sweet": "dessert"}
-    seen, spots = set(), []
-    for kind, rows in STOPS[hub].items():
-        for name, cuisine, address, lat, lng in rows:
-            if name not in seen:
-                seen.add(name)
-                spots.append({"name": name, "cuisine": cuisine, "address": address,
-                              "lat": lat, "lng": lng, "kind": kind_of[kind]})
-    return spots
-
-
 # Ideas for after the last stop, by what the table chose to do.
 AFTER = {
     "classic": [("Nightcap", "start"), ("Something sweet", "sweet"), ("Late-night bite", "small")],

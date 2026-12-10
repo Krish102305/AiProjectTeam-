@@ -5,23 +5,24 @@
 Progressive dinners for travelers in New York.
 
 **The day:**
-- **By 6:00 AM**, join.
+- **By 6:00 AM**, join (or book any night up to 7 days ahead).
 - **At 6:30 AM** (12 hours before dinner), you're seated with 4–6 fellow travelers. The
   **meeting place** (stop 1) is set and a group chat opens.
 - **Decided later?** Join until 5:30 PM. You're seated as soon as a nearby table of 4 has a
   free seat (making it 5), or as soon as 4 late joiners who fit together can start a new one.
 - **From 5:45 PM**, check in at the meeting place, or tap "running late". Your table sees
   who's there, and you get **after-dinner ideas** nearby to vote on.
-- **At 6:30 PM**, you walk three stops together. Each next stop is revealed by scanning the
-  QR code on the table.
+- **At 6:30 PM**, you walk three stops together. Each next stop is revealed by the clock,
+  10 minutes into the stop before (6:40 PM and 7:40 PM), with a notification.
 - **After the night**, the app asks you to rate it: overall, food, company, route and value,
   each stop, and who you'd like to keep in touch with.
 
-Features: accounts and onboarding, profile with photo and Instagram/Facebook,
+Features: accounts (21+, password rule, draft Terms & Privacy) and onboarding, profile
+with languages and Instagram/Facebook (no photos),
 privacy switches, "Find a table" preferences (what you'd like to do + age range),
 late joining, meeting place with check-in and arrivals, after-dinner votes, add to
-calendar, group chat, QR reveals, interactive map, report/block, mutual contact swap,
-ratings with a prompt after the night, browser notifications, My nights, and an
+calendar, group chat, timed stop reveals, route map, report/block, mutual contact swap,
+ratings with a prompt after the night, browser notifications, My nights, booking up to a week ahead, and an
 example table.
 
 This is a separate app built on the team's v2 traveler-pool model
@@ -35,16 +36,16 @@ Phone browser (React, built by Vite)
       │ JSON + login cookie
 Flask (app.py) ── model/pools.py   v2 K-Means pools (age, drinks, smokes, diet, languages)
       │           matching.py      pools + rules → tables of 4–6
-      │           night.py         the evening clock, matching at 5:45, QR codes
+      │           night.py         the evening clock, matching at 6:30 AM, timed reveals
       │           places.py        neighborhoods, areas, sample stops
 Postgres (schema.sql)
 ```
 
 | File | What it does |
 |---|---|
-| `app.py` | Every API route: accounts, profile, privacy, tonight, unlock, safety, feedback |
+| `app.py` | Every API route: accounts, profile, privacy, tonight, booking, safety, feedback |
 | `matching.py` | Seats people: same area + same pool first, no blocked pairs, budgets within one level, mixed genders, clash check |
-| `night.py` | Times of the night, runs matching once at 5:45 PM, unlock codes, icebreakers |
+| `night.py` | Times of the night, runs matching at 6:30 AM, late seating, reveal times, icebreakers |
 | `places.py` | Location → neighborhood (coordinates are never stored), picks 3 walkable stops |
 | `db.py` | Postgres connection, runs `schema.sql`, seeds demo travelers |
 | `frontend/src` | The mobile app: `Tonight.jsx`, `Nights.jsx`, `Profile.jsx`, `Onboarding.jsx` |
@@ -55,7 +56,7 @@ Postgres (schema.sql)
 1. The v2 model puts each person in one of 5 pools when they save their profile.
 2. At 6:30 AM, people who joined are grouped by area (13 areas across the five boroughs) and pool.
 3. Hard rules: blocked pairs never sit together; everyone's age range is respected both ways;
-   budgets within one level; strict diets get a fitting main course.
+   budgets within one level; everyone shares a language with someone at the table; strict diets get a fitting main course.
 4. People who picked the same kind of night (Classic dinner, Bar hop, Food crawl, Alcohol-free)
    sit together first; the table's plan decides which kinds of stops it gets.
 5. Swaps mix genders and avoid the team's clash rules where possible.
@@ -66,12 +67,12 @@ table of 3 → otherwise "not enough travelers nearby tonight" with a one-tap "j
 
 ## Privacy
 
-- Tablemates see only your first name plus the fields you switch on (default: photo and interests).
-- Only people who shared a table with you can open your profile or photo.
+- Tablemates see only your first name plus the fields you switch on (default: age, home city, languages, one-liner, interests). Gender only balances tables and is never shown.
+- There are no profile photos. Only people who shared a table with you can open your profile.
 - Location is turned into a neighborhood name; coordinates are never saved.
-- Instagram/Facebook are hidden unless you switch them on, or you and a tablemate both choose to stay in touch.
+- Instagram/Facebook are shared only when you and a tablemate both choose to stay in touch after the night.
 - Only people at your table can read its group chat; messages from people you blocked are hidden.
-- On the map, a locked stop is only shown as a circle around the current stop.
+- Before a stop is revealed, the map only shows a circle around the stop before it.
 - Delete account removes everything about you.
 
 ## Run it locally
@@ -112,8 +113,7 @@ DATABASE_URL=postgresql://.../mesa_test python -m pytest -q
 `DEMO_MODE=1` adds a **demo clock** (jump to 6:31 AM, 7:31 PM, …), 400 clearly
 labeled **sample travelers** (from the team's travelers data, invented first names),
 about 250 of whom join every night (`DEMO_CROWD=0` turns that off) and say hi in the
-group chat, and an on-screen **table card** with the QR code a partner venue would
-show. Leave it off in production.
+group chat. Leave it off in production.
 
 ## Not built (by design)
 

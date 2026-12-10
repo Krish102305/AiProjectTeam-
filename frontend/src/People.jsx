@@ -10,8 +10,7 @@ export function PersonSheet({ person, tableId, config, onClose, notify, dark = t
   const [alsoBlock, setAlsoBlock] = useState(true);
   const [busy, setBusy] = useState(false);
   const p = person;
-  const facts = [p.age, p.home_city && `From ${p.home_city}`,
-    p.languages && `${p.languages} language${p.languages > 1 ? "s" : ""}`].filter(Boolean);
+  const facts = [p.age, p.home_city && `From ${p.home_city}`, p.languages?.length && `Speaks ${p.languages.join(", ")}`].filter(Boolean);
 
   async function send(path, body, done) {
     setBusy(true);
@@ -30,10 +29,11 @@ export function PersonSheet({ person, tableId, config, onClose, notify, dark = t
             {p.sample && <p style={{ marginTop: 10 }}><span className="badge">Sample traveler · demo seat</span></p>}
           </div>
           {p.bio && <p className="serif italic center" style={{ fontSize: 17 }}>“{p.bio}”</p>}
+          {p.languages_common?.length > 0 && <p className="center small" style={{ color: "var(--accent-2)" }}>You both speak {p.languages_common.join(", ")}</p>}
           {p.in_common?.length > 0 && (
             <div className="card" style={{ textAlign: "center" }}>
               <div className="eyebrow">In common with you</div>
-              <p className="serif" style={{ fontSize: 18, marginTop: 6 }}>{p.in_common.join(" · ")}</p>
+              <p style={{ fontWeight: 600, fontSize: 17, marginTop: 6 }}>{p.in_common.join(" · ")}</p>
             </div>
           )}
           {p.interests?.length > 0 && (
@@ -46,7 +46,7 @@ export function PersonSheet({ person, tableId, config, onClose, notify, dark = t
           )}
           {(p.instagram || p.facebook) && (
             <div className="card stack center" style={{ gap: 8 }}>
-              <div className="tiny muted">{p.mutual ? "You both said yes. Stay in touch:" : `${p.first_name} shares this with the table`}</div>
+              <div className="tiny muted">You both said yes. Stay in touch:</div>
               <Socials person={p} light={!dark} />
             </div>
           )}

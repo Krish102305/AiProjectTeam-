@@ -4,7 +4,7 @@ import re
 import os
 import secrets
 import sys
-from datetime import datetime, timedelta, time
+from datetime import date, datetime, timedelta, time
 from functools import wraps
 
 from dotenv import load_dotenv
@@ -40,7 +40,16 @@ app.teardown_appcontext(db.close)
 INTERESTS = ["Food & markets", "Live music", "Art & museums", "Nightlife", "Outdoors",
              "Photography", "Film", "Books", "Sports", "Tech", "Fashion", "Cooking",
              "Wine & cocktails", "Coffee", "Comedy", "Theatre", "Languages", "History"]
-SHAREABLE = ["photo", "age", "home_city", "languages", "bio", "interests", "socials"]
+# What tablemates can see. No photos (people stay anonymous until they meet), and
+# Instagram/Facebook only after both people choose to stay in touch at the end of the night.
+SHAREABLE = ["age", "home_city", "languages", "bio", "interests"]
+LANGUAGES = ["English", "Spanish", "French", "German", "Italian", "Portuguese", "Dutch", "Mandarin",
+             "Cantonese", "Japanese", "Korean", "Hindi", "Urdu", "Bengali", "Punjabi", "Tamil", "Arabic",
+             "Hebrew", "Turkish", "Persian", "Russian", "Ukrainian", "Polish", "Greek", "Swedish",
+             "Norwegian", "Danish", "Finnish", "Czech", "Hungarian", "Romanian", "Vietnamese", "Thai",
+             "Tagalog", "Indonesian", "Malay", "Swahili", "Amharic", "Yoruba", "Afrikaans", "Zulu",
+             "Haitian Creole", "Catalan", "Irish", "Sign language"]
+MIN_AGE = 21  # most nights include bars
 DIETS = ["none", "vegetarian", "vegan", "kosher", "halal", "gluten-free", "other"]
 GENDERS = ["woman", "man", "nonbinary", "undisclosed"]
 SCORE_KEYS = ["food", "company", "route", "value"]  # rated 1-5 after the night
@@ -96,10 +105,11 @@ def tablemates(uid):
 def private_view(u):
     """Everything about yourself, for your own screens."""
     keep = ["id", "email", "onboarded", "first_name", "age", "gender", "home_city", "bio",
-            "interests", "instagram", "facebook", "age_min", "age_max", "plan", "n_languages", "drinks", "smokes", "diet_type",
+            "interests", "instagram", "facebook", "age_min", "age_max", "plan", "n_languages", "languages",
+            "birth_date", "drinks", "smokes", "diet_type",
             "diet_strict", "budget", "neighborhood", "share", "notify"]
     out = {k: u[k] for k in keep}
-    out["photo"] = f"/api/photo/{u['id']}?v={len(u['photo'])}" if u["photo"] else None
+    out["birth_date"] = u["birth_date"].isoformat() if u["birth_date"] else None
     out["area"] = places.HUBS[u["hub"]]["name"] if u["hub"] is not None else None
     return out
 
@@ -108,21 +118,18 @@ def card(u, viewer):
     """What one tablemate may see: only the fields this person chose to share."""
     share = set(u["share"])
     c = {"id": u["id"], "first_name": u["first_name"], "sample": u["is_sample"]}
-    if "photo" in share and u["photo"]:
-        c["photo"] = f"/api/photo/{u['id']}?v={len(u['photo'])}"
     if "age" in share:
         c["age"] = u["age"]
     if "home_city" in share and u["home_city"]:
         c["home_city"] = u["home_city"]
-    if "languages" in share and u["n_languages"]:
-        c["languages"] = u["n_languages"]
+    if "languages" in share and u["languages"]:
+        c["languages"] = u["languages"]
+        c["languages_common"] = [x for x in u["languages"] if x in (viewer["languages"] or [])]
     if "bio" in share and u["bio"]:
         c["bio"] = u["bio"]
     if "interests" in share:
         c["interests"] = u["interests"]
         c["in_common"] = [i for i in u["interests"] if i in viewer["interests"]]
-    if "socials" in share:
-        c.update(socials(u))
     return c
 
 
@@ -137,6 +144,15 @@ def socials(u):
 
 # ---------- accounts ----------
 
+def password_problem(password):
+    """Passwords need 10+ characters with at least one letter and one number."""
+    if len(password) < 10:
+        return "Use at least 10 characters for your password."
+    if not any(c.isalpha() for c in password) or not any(c.isdigit() for c in password):
+        return "Your password needs at least one letter and one number."
+    return None
+
+
 @app.post("/api/signup")
 def signup():
     data = request.get_json(force=True)
@@ -144,13 +160,16 @@ def signup():
     password = data.get("password") or ""
     if "@" not in email or "." not in email.split("@")[-1]:
         return fail("Enter a valid email.")
-    if len(password) < 8:
-        return fail("Use at least 8 characters for your password.")
+    problem = password_problem(password)
+    if problem:
+        return fail(problem)
+    if not data.get("agree"):
+        return fail("Please agree to the Terms and Privacy note to create an account.")
     cur = db.cursor()
     cur.execute("SELECT 1 FROM users WHERE email = %s", (email,))
     if cur.fetchone():
         return fail("That email already has an account. Log in instead.")
-    cur.execute("INSERT INTO users (email, password_hash) VALUES (%s, %s) RETURNING id",
+    cur.execute("INSERT INTO users (email, password_hash, terms_accepted_at) VALUES (%s, %s, now()) RETURNING id",
                 (email, generate_password_hash(password)))
     session.clear()
     session.permanent = True
@@ -182,6 +201,7 @@ def logout():
 @app.get("/api/config")
 def config():
     return jsonify(demo=DEMO, interests=INTERESTS, shareable=SHAREABLE, diets=DIETS,
+                   languages=LANGUAGES, min_age=MIN_AGE,
                    plans=[{"id": k, "name": v["name"], "blurb": v["blurb"]} for k, v in places.PLANS.items()],
                    genders=GENDERS, report_reasons=REPORT_REASONS,
                    neighborhoods=sorted((n["name"], n["borough"]) for n in places.NEIGHBORHOODS))
@@ -226,12 +246,24 @@ def update_me():
             if not name:
                 return fail("Add your first name.")
             fields["first_name"] = name
-        if "age" in data:
+        if "birth_date" in data:
+            try:
+                born = date.fromisoformat(str(data["birth_date"]))
+            except ValueError:
+                return fail("Enter your date of birth.")
+            today = now().date()
+            age = today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+            if age < MIN_AGE:
+                return fail(f"MESA is for travelers {MIN_AGE} and over.")
+            if age > 110:
+                return fail("Check your date of birth.")
+            fields["birth_date"], fields["age"] = born, age
+        elif "age" in data:
             age = _int(data, "age", 0, 120)
-            if age is None or age < 18:
-                return fail("MESA is for travelers 18 and over.")
+            if age is None or age < MIN_AGE:
+                return fail(f"MESA is for travelers {MIN_AGE} and over.")
             fields["age"] = age
-        for key, lo, hi in [("n_languages", 1, 5), ("drinks", 0, 4), ("smokes", 0, 2),
+        for key, lo, hi in [("drinks", 0, 4), ("smokes", 0, 2),
                             ("diet_strict", 0, 2), ("budget", 1, 3)]:
             if key in data:
                 fields[key] = _int(data, key, lo, hi)
@@ -245,6 +277,16 @@ def update_me():
     for key, limit in [("home_city", 40), ("bio", 160)]:
         if key in data:
             fields[key] = (data[key] or "").strip()[:limit] or None
+    if "languages" in data:
+        langs = [x for x in LANGUAGES if x in (data["languages"] or [])][:8]
+        if not langs:
+            return fail("Add at least one language you speak.")
+        fields["languages"], fields["n_languages"] = langs, len(langs)  # the model uses the count
+    elif "n_languages" in data:  # older clients
+        try:
+            fields["n_languages"] = _int(data, "n_languages", 1, 8)
+        except (ValueError, TypeError):
+            return fail("Some answers are out of range.")
     for key in ("instagram", "facebook"):
         if key in data:
             handle = clean_handle(data[key])
@@ -282,42 +324,12 @@ def update_me():
     merged = {**user, **fields}
     fields["onboarded"] = all(merged[k] is not None for k in
                               ["first_name", "age", "n_languages", "drinks", "smokes",
-                               "neighborhood"])
+                               "neighborhood", "home_city"]) and bool(merged["languages"])
     if fields:
         cols = ", ".join(f"{k} = %s" for k in fields)
         db.cursor().execute(f"UPDATE users SET {cols} WHERE id = %s",
                             (*fields.values(), user["id"]))
     return jsonify(user=private_view(me()))
-
-
-@app.post("/api/me/photo")
-@login_required
-def upload_photo():
-    data = request.get_json(force=True).get("photo") or ""
-    if not data:
-        db.cursor().execute("UPDATE users SET photo = NULL WHERE id = %s", (session["uid"],))
-        return jsonify(user=private_view(me()))
-    if not data.startswith("data:image/jpeg;base64,"):
-        return fail("Upload a photo.")
-    raw = base64.b64decode(data.split(",", 1)[1])
-    if len(raw) > 400_000 or not raw.startswith(b"\xff\xd8"):
-        return fail("That photo is too large.")
-    db.cursor().execute("UPDATE users SET photo = %s WHERE id = %s", (raw, session["uid"]))
-    return jsonify(user=private_view(me()))
-
-
-@app.get("/api/photo/<int:uid>")
-@login_required
-def photo(uid):
-    viewer = session["uid"]
-    u = get_user(uid)
-    if not u or not u["photo"]:
-        abort(404)
-    if uid != viewer and ("photo" not in u["share"] or uid not in tablemates(viewer)):
-        abort(404)
-    resp = app.response_class(bytes(u["photo"]), mimetype="image/jpeg")
-    resp.headers["Cache-Control"] = "private, max-age=86400"
-    return resp
 
 
 @app.delete("/api/me")
@@ -362,14 +374,17 @@ def _table_payload(table_id, user, t):
     day = table["night"]
     when = night.times(day)
     clock = [when["start"], when["stop2"], when["stop3"]]
+    reveal = [None] + night.reveal_times(day)
+    unlocked = night.revealed(day, t)
     stops = []
     for i, stop in enumerate(table["stops"]):
         item = {"n": i + 1, "course": stop["course"], "time": clock[i].isoformat(),
-                "walk": stop.get("walk"), "unlocked": i < table["unlocked"]}
+                "walk": stop.get("walk"), "unlocked": i < unlocked,
+                "reveal_at": reveal[i].isoformat() if reveal[i] else None}
         if item["unlocked"]:
             item.update(stop)
             item["icebreakers"] = night.icebreakers(table_id, i)
-        elif i == table["unlocked"]:
+        elif i == unlocked:
             # the next stop: a circle around the current stop, never the place itself
             prev = table["stops"][i - 1]
             reach = places.km(prev["lat"], prev["lng"], stop["lat"], stop["lng"])
@@ -407,7 +422,7 @@ def _table_payload(table_id, user, t):
             "lng": first["lng"], "time": when["start"].isoformat()}
     mine = seat_of.get(user["id"]) or {}
     after = None
-    if mine.get("arrived_at") or table["unlocked"] >= 3:
+    if mine.get("arrived_at") or unlocked >= 3:
         ideas = places.after_ideas(table["hub"], table["plan"], first,
                                    [s["name"] for s in table["stops"]], table_id)
         cur.execute("SELECT user_id, pick FROM after_votes WHERE table_id = %s", (table_id,))
@@ -431,12 +446,12 @@ def _table_payload(table_id, user, t):
     return {
         "id": table_id, "night": day.isoformat(), "area": places.HUBS[table["hub"]]["name"],
         "plan": places.PLANS[table["plan"]]["name"], "hub": table["hub"],
-        "note": table["note"], "unlocked": table["unlocked"], "stops": stops,
+        "note": table["note"], "unlocked": unlocked, "stops": stops,
         "people": others, "me": {**card(user, user), "status": status(user["id"])},
         "size": len(members), "meet": meet, "after": after,
         "joined_late": bool(mine.get("joined_late")),
         "checkin_open": when["checkin_from"] <= t < when["wrap"],
-        "wrap_open": table["unlocked"] >= 3 or t >= when["wrap"],
+        "wrap_open": t >= when["wrap"],
         "feedback": bool(fb), "connects": picked,
     }
 
@@ -465,6 +480,7 @@ def tonight():
                 (t.date() + timedelta(days=1), user["id"]))
     state = {"night": day.isoformat(), "now": t.isoformat(), "demo": DEMO,
              "joined_tomorrow": bool(cur.fetchone()),
+             "booked": _booked(user, t), "book_ahead_days": BOOK_AHEAD_DAYS,
              "times": {k: v.isoformat() for k, v in when.items()},
              "is_today": day == t.date(), "joined": joined, "nearby_count": nearby}
     if t < when["join_closes"]:
@@ -495,8 +511,13 @@ def join():
         return fail("Finish your profile first.")
     t = now()
     day = _night_for(user)
-    if (request.get_json(silent=True) or {}).get("tomorrow"):
+    data = request.get_json(silent=True) or {}
+    if data.get("tomorrow"):
         day = t.date() + timedelta(days=1)
+    if data.get("night"):
+        day = _bookable(data["night"], t)
+        if not day:
+            return fail(f"You can book up to {BOOK_AHEAD_DAYS} days ahead.")
     when = night.times(day)
     if t >= when["late_closes"]:
         return fail("Joining for tonight closed at 5:30 PM. Join tomorrow instead.")
@@ -512,12 +533,36 @@ def join():
     return tonight()
 
 
+BOOK_AHEAD_DAYS = 7  # travelers who know their plans can book a week out
+
+
+def _bookable(value, t):
+    """A night you can join or cancel: tonight up to BOOK_AHEAD_DAYS from now."""
+    try:
+        day = date.fromisoformat(str(value))
+    except ValueError:
+        return None
+    return day if t.date() <= day <= t.date() + timedelta(days=BOOK_AHEAD_DAYS) else None
+
+
+def _booked(user, t):
+    cur = db.cursor()
+    cur.execute("""SELECT night FROM signups WHERE user_id = %s AND night > %s AND night <= %s
+                   ORDER BY night""", (user["id"], t.date(), t.date() + timedelta(days=BOOK_AHEAD_DAYS)))
+    return [r["night"].isoformat() for r in cur.fetchall()]
+
+
 @app.post("/api/tonight/cancel")
 @login_required
 def cancel():
     user = me()
     t = now()
     day = _night_for(user)
+    picked = (request.get_json(silent=True) or {}).get("night")
+    if picked:
+        day = _bookable(picked, t)
+        if not day:
+            return fail("That night can't be changed.")
     cur = db.cursor()
     cur.execute("SELECT table_id FROM seats WHERE night = %s AND user_id = %s", (day, user["id"]))
     seat = cur.fetchone()
@@ -535,27 +580,6 @@ def _my_table_today(user):
     cur.execute("""SELECT t.* FROM seats s JOIN tables t ON t.id = s.table_id
                    WHERE s.user_id = %s AND s.night = %s""", (user["id"], now().date()))
     return cur.fetchone()
-
-
-@app.post("/api/unlock")
-@login_required
-def unlock():
-    """Scan (or type) the code on the table card to reveal the next stop."""
-    user = me()
-    table = _my_table_today(user)
-    if not table:
-        return fail("You don't have a table tonight.")
-    if table["unlocked"] >= 3:
-        return fail("All three stops are already revealed.")
-    if now() < night.at(table["night"], night.START):
-        return fail("The night starts at 6:30 PM. Codes work from then on.")
-    raw = (request.get_json(force=True).get("code") or "").strip().upper()
-    code = raw.split(":")[-1]  # QR payload is MESA:<table>:<code>
-    if code != table["codes"][table["unlocked"] - 1]:
-        return fail("That code doesn't match your table. Check the card and try again.")
-    db.cursor().execute("UPDATE tables SET unlocked = unlocked + 1 WHERE id = %s",
-                        (table["id"],))
-    return tonight()
 
 
 CHECKIN_METERS = 250
@@ -641,21 +665,6 @@ def after_vote():
     else:
         return fail("Pick one of the ideas.")
     return jsonify(after=_table_payload(table_id, user, now())["after"])
-
-
-@app.get("/api/table-card")
-@login_required
-def table_card():
-    """Demo only: shows the code a partner venue would put on the table."""
-    if not DEMO:
-        abort(404)
-    table = _my_table_today(me())
-    if not table or table["unlocked"] >= 3:
-        return fail("No card to show right now.")
-    code = table["codes"][table["unlocked"] - 1]
-    return jsonify(code=code, payload=f"MESA:{table['id']}:{code}",
-                   stop=table["stops"][table["unlocked"] - 1]["name"],
-                   reveals=table["unlocked"] + 1)
 
 
 # ---------- people, safety, social ----------
@@ -852,19 +861,6 @@ def send_message(table_id):
                                        int(request.get_json(force=True).get("after", 0))))
 
 
-# ---------- map ----------
-
-@app.get("/api/map")
-@login_required
-def explore_map():
-    user = me()
-    hood = places.HOOD_BY_NAME.get(user["neighborhood"])
-    hub = user["hub"] if user["hub"] is not None else 1
-    return jsonify(center={"lat": hood["lat"], "lng": hood["lng"]} if hood else places.HUBS[hub],
-                   neighborhood=user["neighborhood"], area=places.HUBS[hub]["name"],
-                   spots=places.map_spots(hub))
-
-
 # ---------- example table ----------
 
 EXAMPLE_CHAT = [
@@ -890,10 +886,12 @@ def example_table():
     when = night.times(now().date())
     clock = [when["start"], when["stop2"], when["stop3"]]
     stops = places.pick_stops(hub, user["id"], (), user["plan"])
+    reveal = [None] + night.reveal_times(now().date())
     shown = []
     for i, s in enumerate(stops):
         item = {"n": i + 1, "course": s["course"], "time": clock[i].isoformat(),
-                "walk": s.get("walk"), "unlocked": i == 0}
+                "walk": s.get("walk"), "unlocked": i == 0,
+                "reveal_at": reveal[i].isoformat() if reveal[i] else None}
         if i == 0:
             item.update(s)
             item["icebreakers"] = night.icebreakers(user["id"], 0)
@@ -970,6 +968,8 @@ def not_found(_e):
 @app.get("/")
 @app.get("/<path:path>")
 def frontend(path="index.html"):
+    if path.startswith("api/"):
+        return fail("Not found.", 404)
     if os.path.isfile(os.path.join(DIST, path)):
         return send_from_directory(DIST, path)
     return send_from_directory(DIST, "index.html")

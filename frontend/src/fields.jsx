@@ -1,31 +1,69 @@
 // Profile form sections, shared by onboarding and the profile editor.
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { api, BUDGET, DRINKS, SMOKES, STRICT } from "./api.js";
-import { Avatar, Chips, Icon, Seg, Spinner, Stepper } from "./ui.jsx";
+import { Avatar, Chips, Icon, Seg, Spinner } from "./ui.jsx";
 
 const GENDER_LABELS = { woman: "Woman", man: "Man", nonbinary: "Non-binary", undisclosed: "Prefer not to say" };
 const DIET_LABELS = { none: "No restrictions", vegetarian: "Vegetarian", vegan: "Vegan", kosher: "Kosher",
   halal: "Halal", "gluten-free": "Gluten-free", other: "Other" };
 
+const Req = () => <b className="req" aria-label="required">*</b>;
+
+// Date of birth as three selects: easy on phones, no free-typing of ages.
+function BirthDate({ value, onChange, minAge }) {
+  const [y, m, d] = (value || "--").split("-");
+  const now = new Date().getFullYear();
+  const years = Array.from({ length: 80 }, (_, i) => now - minAge - i);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const put = (yy, mm, dd) => onChange(yy && mm && dd ? `${yy}-${mm}-${dd}` : `${yy || ""}-${mm || ""}-${dd || ""}`);
+  return (
+    <div className="dob">
+      <select className="input" value={m || ""} aria-label="Month" onChange={(e) => put(y, e.target.value, d)}>
+        <option value="" disabled>Month</option>
+        {months.map((name, i) => <option key={name} value={String(i + 1).padStart(2, "0")}>{name}</option>)}
+      </select>
+      <select className="input" value={d || ""} aria-label="Day" onChange={(e) => put(y, m, e.target.value)}>
+        <option value="" disabled>Day</option>
+        {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0")).map((v) => <option key={v} value={v}>{Number(v)}</option>)}
+      </select>
+      <select className="input" value={y || ""} aria-label="Year" onChange={(e) => put(e.target.value, m, d)}>
+        <option value="" disabled>Year</option>
+        {years.map((v) => <option key={v} value={v}>{v}</option>)}
+      </select>
+    </div>
+  );
+}
+
+export function ageFrom(birth) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birth || "")) return null;
+  const [y, m, d] = birth.split("-").map(Number);
+  const t = new Date();
+  return t.getFullYear() - y - ((t.getMonth() + 1 < m || (t.getMonth() + 1 === m && t.getDate() < d)) ? 1 : 0);
+}
+
 export function AboutFields({ form, set, config }) {
+  const age = ageFrom(form.birth_date);
   return (
     <div className="stack">
-      <label className="field"><span>First name</span>
+      <label className="field"><span>First name <Req /></span>
         <input className="input" value={form.first_name || ""} maxLength={30} autoComplete="given-name"
           onChange={(e) => set({ first_name: e.target.value })} placeholder="What your table calls you" />
       </label>
-      <label className="field"><span>Age</span>
-        <input className="input" type="number" inputMode="numeric" min={18} max={99} value={form.age ?? ""}
-          onChange={(e) => set({ age: e.target.value === "" ? null : Number(e.target.value) })} />
-      </label>
-      <div className="field"><span>Gender</span>
+      <div className="field"><span>Date of birth <Req /></span>
+        <BirthDate value={form.birth_date} minAge={config.min_age} onChange={(birth_date) => set({ birth_date })} />
+        <p className="tiny muted" style={{ marginTop: 8 }}>
+          {age != null && age < config.min_age ? <span className="error">MESA is for travelers {config.min_age} and over.</span>
+            : `MESA is ${config.min_age}+ because most nights include bars. Your table sees your age only if you share it, never your birthday.`}
+        </p>
+      </div>
+      <div className="field"><span>Gender <Req /></span>
         <div className="chips">
           {config.genders.map((g) => (
             <button type="button" key={g} className={`chip ${form.gender === g ? "on" : ""}`}
               onClick={() => set({ gender: g })}>{GENDER_LABELS[g]}</button>
           ))}
         </div>
-        <p className="tiny muted" style={{ marginTop: 8 }}>Only used to balance tables. Never shown to anyone.</p>
+        <p className="tiny muted" style={{ marginTop: 8 }}>Your gender is only used to balance tables and is never shown, not even to your table. Your first name is always shown.</p>
       </div>
     </div>
   );
@@ -98,7 +136,30 @@ export function FoodFields({ form, set, config }) {
   );
 }
 
-export function HabitsFields({ form, set }) {
+export function LanguageFields({ form, set, config }) {
+  const value = form.languages || [];
+  const left = config.languages.filter((l) => !value.includes(l));
+  return (
+    <div className="field"><span>Languages you speak <Req /></span>
+      <div className="chips">
+        {value.map((l) => (
+          <button type="button" key={l} className="chip on" aria-label={`Remove ${l}`}
+            onClick={() => set({ languages: value.filter((x) => x !== l) })}>{l} <span aria-hidden="true">×</span></button>
+        ))}
+      </div>
+      {value.length < 8 && (
+        <select className="input" value="" style={{ marginTop: value.length ? 10 : 0 }}
+          onChange={(e) => e.target.value && set({ languages: [...value, e.target.value] })}>
+          <option value="">{value.length ? "Add another language" : "Pick a language"}</option>
+          {left.map((l) => <option key={l} value={l}>{l}</option>)}
+        </select>
+      )}
+      <p className="tiny muted" style={{ marginTop: 8 }}>We make sure everyone at your table shares a language with someone. Your table sees your languages only if you share them.</p>
+    </div>
+  );
+}
+
+export function HabitsFields({ form, set, config }) {
   return (
     <div className="stack">
       <div className="field"><span>How often do you drink?</span>
@@ -112,10 +173,7 @@ export function HabitsFields({ form, set }) {
       <div className="field"><span>Do you smoke?</span>
         <Seg options={SMOKES} value={form.smokes ?? -1} onChange={(v) => set({ smokes: v })} />
       </div>
-      <div className="field"><span>Languages you speak</span>
-        <Stepper value={form.n_languages || 1} min={1} max={5} label="Including English"
-          onChange={(v) => set({ n_languages: v })} />
-      </div>
+      <LanguageFields form={form} set={set} config={config} />
     </div>
   );
 }
@@ -125,54 +183,7 @@ export function InterestsFields({ form, set, config }) {
   return (
     <div className="stack">
       <Chips options={config.interests} value={value} max={8} onChange={(v) => set({ interests: v })} />
-      <p className="tiny muted">{value.length}/8 picked. Your table sees what you have in common.</p>
-    </div>
-  );
-}
-
-function resize(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const size = 360;
-      const s = Math.min(img.width, img.height);
-      const c = document.createElement("canvas");
-      c.width = c.height = size;
-      c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
-      resolve(c.toDataURL("image/jpeg", 0.85));
-      URL.revokeObjectURL(img.src);
-    };
-    img.onerror = reject;
-    img.src = URL.createObjectURL(file);
-  });
-}
-
-export function PhotoField({ user, setUser, notify }) {
-  const input = useRef(null);
-  const [busy, setBusy] = useState(false);
-
-  async function pick(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setBusy(true);
-    try {
-      const photo = await resize(file);
-      const r = await api("/me/photo", { method: "POST", body: { photo } });
-      setUser(r.user);
-    } catch (err) { notify?.(err.message || "Couldn't use that photo."); }
-    setBusy(false);
-    e.target.value = "";
-  }
-
-  return (
-    <div className="center">
-      <button type="button" className="photo-drop" onClick={() => input.current.click()} aria-label="Add a photo">
-        {busy ? <Spinner /> : user.photo ? <img src={user.photo} alt="" /> : <Icon name="camera" className="ic" />}
-      </button>
-      <input ref={input} type="file" accept="image/*" hidden onChange={pick} />
-      <button type="button" className="link small" style={{ marginTop: 10 }} onClick={() => input.current.click()}>
-        {user.photo ? "Change photo" : "Add a photo"}
-      </button>
+      <p className="tiny muted">Optional · {value.length}/8 picked. Your table sees what you have in common.</p>
     </div>
   );
 }
@@ -180,12 +191,12 @@ export function PhotoField({ user, setUser, notify }) {
 export function BioFields({ form, set }) {
   return (
     <div className="stack">
-      <label className="field"><span>Home city</span>
+      <label className="field"><span>Home city <Req /></span>
         <input className="input" maxLength={40} value={form.home_city || ""} placeholder="Where you're visiting from"
           onChange={(e) => set({ home_city: e.target.value })} />
       </label>
-      <label className="field"><span>A line about you</span>
-        <textarea className="input" maxLength={160} value={form.bio || ""} placeholder="In town for a week and eating my way through it."
+      <label className="field"><span>Your one-liner</span>
+        <textarea className="input" maxLength={160} value={form.bio || ""} placeholder="e.g. Will travel for dumplings. Ask me about Lisbon."
           onChange={(e) => set({ bio: e.target.value })} />
         <span className="tiny muted" style={{ fontWeight: 400, marginTop: 6 }}>{(form.bio || "").length}/160</span>
       </label>
@@ -196,9 +207,9 @@ export function BioFields({ form, set }) {
 export function TableSees({ user }) {
   // A preview of the card your tablemates get, built from your share settings.
   const share = new Set(user.share);
-  const me = { id: user.id, first_name: user.first_name, photo: share.has("photo") ? user.photo : null };
-  const bits = [share.has("age") && user.age, share.has("home_city") && user.home_city,
-    share.has("languages") && `${user.n_languages} language${user.n_languages > 1 ? "s" : ""}`].filter(Boolean);
+  const me = { id: user.id, first_name: user.first_name };
+  const bits = [share.has("age") && user.age, share.has("home_city") && user.home_city && `From ${user.home_city}`,
+    share.has("languages") && (user.languages || []).join(", ")].filter(Boolean);
   return (
     <div className="preview">
       <div className="eyebrow" style={{ marginBottom: 12 }}><Icon name="eye" className="ic" /> What your table sees</div>
@@ -210,7 +221,6 @@ export function TableSees({ user }) {
         </div>
       </div>
       {share.has("bio") && user.bio && <p className="serif italic" style={{ marginTop: 12 }}>“{user.bio}”</p>}
-      {share.has("socials") && (user.instagram || user.facebook) && <div style={{ marginTop: 12 }}><Socials person={user} light /></div>}
       {share.has("interests") && user.interests.length > 0 && (
         <div className="chips" style={{ marginTop: 12 }}>
           {user.interests.map((i) => <span key={i} className="pill">{i}</span>)}
@@ -231,7 +241,7 @@ export function SocialFields({ form, set }) {
         <input className="input" value={form.facebook || ""} placeholder="username or profile link" autoCapitalize="none" autoCorrect="off"
           onChange={(e) => set({ facebook: e.target.value })} />
       </label>
-      <p className="tiny muted">Hidden by default. Tablemates see them only if you switch on “Instagram & Facebook” in Privacy, or when you both choose to stay in touch.</p>
+      <p className="tiny muted">Optional. Never on your profile. At the end of the night you pick who you'd like to stay in touch with; only people who pick you back see these.</p>
     </div>
   );
 }
@@ -252,7 +262,7 @@ export function Socials({ person, light = false }) {
 const PLAN_EMOJI = { classic: "🍷", bars: "🍸", foodie: "🥟", sober: "🍵" };
 
 export function AgeRange({ lo, hi, onChange }) {
-  const MIN = 18, MAX = 80;
+  const MIN = 21, MAX = 80;
   const pct = (v) => ((v - MIN) / (MAX - MIN)) * 100;
   return (
     <div>
@@ -282,7 +292,7 @@ export function NightFields({ form, set, config }) {
         </div>
       </div>
       <div className="field"><span>Who you'd like at your table</span>
-        <AgeRange lo={form.age_min ?? 18} hi={form.age_max ?? 99} onChange={(age_min, age_max) => set({ age_min, age_max })} />
+        <AgeRange lo={Math.max(form.age_min ?? 21, 21)} hi={form.age_max ?? 99} onChange={(age_min, age_max) => set({ age_min, age_max })} />
         <p className="tiny muted" style={{ marginTop: 6 }}>We only seat you with people in your range, who also have you in theirs.</p>
       </div>
     </div>

@@ -134,3 +134,10 @@ CREATE TABLE IF NOT EXISTS after_votes (
     pick     TEXT NOT NULL,
     PRIMARY KEY (table_id, user_id)
 );
+
+-- Profiles without photos; real language lists; date of birth (21+).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS languages TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE;
+ALTER TABLE users ALTER COLUMN share SET DEFAULT '{age,home_city,languages,bio,interests}';
+ALTER TABLE users ALTER COLUMN age_min SET DEFAULT 21;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;

@@ -21,9 +21,10 @@ def app():
 
 def make_user(app, email, **profile):
     c = app.test_client()
-    assert c.post("/api/signup", json={"email": email, "password": "longenough"}).status_code == 200
-    base = dict(first_name=email.split("@")[0].title(), age=29, gender="woman",
-                n_languages=2, drinks=2, smokes=0, diet_strict=0, budget=2,
+    assert c.post("/api/signup", json={"email": email, "password": "longenough1",
+                                         "agree": True}).status_code == 200
+    base = dict(first_name=email.split("@")[0].title(), birth_date="1996-05-14", gender="woman",
+                languages=["English", "Portuguese"], drinks=2, smokes=0, diet_strict=0, budget=2,
                 neighborhood="East Village", interests=["Coffee", "Film", "Books"],
                 home_city="Lisbon", bio="Secret bio", instagram="@" + email[:3])
     base.update(profile)
@@ -35,7 +36,7 @@ def make_user(app, email, **profile):
 def test_a_whole_night(app):
     ana = make_user(app, "ana@x.com", share=["interests"])
     ben = make_user(app, "ben@x.com", gender="man", interests=["Film", "Sports"],
-                    share=["interests", "bio", "photo"])
+                    share=["interests", "bio", "languages"])
     # the pool is never sent to the browser
     assert "pool" not in ana.get("/api/me").get_json()["user"]
 
@@ -55,6 +56,8 @@ def test_a_whole_night(app):
     people = {p["first_name"]: p for p in table["people"]}
     b = people["Ben"]
     assert b["bio"] == "Secret bio" and b["in_common"] == ["Film"]
+    assert b["languages"] == ["English", "Portuguese"] and b["languages_common"] == ["English", "Portuguese"]
+    assert "photo" not in b
     assert "age" not in b and "home_city" not in b and "instagram" not in b
     assert all(p["sample"] for n, p in people.items() if n != "Ben")
     # Ana shares interests only: Ben can't see her bio, age or city
@@ -62,16 +65,17 @@ def test_a_whole_night(app):
                 if p["first_name"] == "Ana"][0]
     assert set(ana_card) == {"id", "first_name", "sample", "interests", "in_common", "status"}
 
-    # codes work from 6:30, and only the right one
-    assert ana.post("/api/unlock", json={"code": "WRONG1"}).status_code == 400
-    ana.post("/api/demo/clock", json={"at": "19:31"})
-    assert ana.post("/api/unlock", json={"code": "WRONG1"}).status_code == 400
-    card = ana.get("/api/table-card").get_json()
-    r = ana.post("/api/unlock", json={"code": card["payload"]}).get_json()
-    assert r["table"]["unlocked"] == 2 and r["table"]["stops"][1]["name"]
-    card = ana.get("/api/table-card").get_json()
-    r = ana.post("/api/unlock", json={"code": card["code"].lower()}).get_json()
-    assert r["table"]["unlocked"] == 3 and r["table"]["wrap_open"]
+    # no codes: each next stop is revealed by the clock, 10 minutes into the stop before
+    r = ana.post("/api/demo/clock", json={"at": "18:39"}).get_json()
+    assert r["table"]["unlocked"] == 1 and r["table"]["stops"][1]["reveal_at"]
+    r = ana.post("/api/demo/clock", json={"at": "18:41"}).get_json()
+    assert r["table"]["unlocked"] == 2 and r["table"]["stops"][1]["name"] and "name" not in r["table"]["stops"][2]
+    r = ana.post("/api/demo/clock", json={"at": "19:41"}).get_json()
+    assert r["table"]["unlocked"] == 3 and not r["table"]["wrap_open"]
+    r = ana.post("/api/demo/clock", json={"at": "21:31"}).get_json()
+    assert r["table"]["wrap_open"]
+    for gone in ("/api/unlock", "/api/table-card", "/api/map", "/api/me/photo"):
+        assert ana.get(gone).status_code in (404, 405)
 
     # contact swap: handles only after both say yes
     tid = r["table"]["id"]
@@ -97,22 +101,28 @@ def test_strangers_see_nothing(app):
     other = make_user(app, "zed@x.com")
     zed_id = other.get("/api/me").get_json()["user"]["id"]
     assert eve.get(f"/api/people/{zed_id}").status_code == 404
-    assert eve.get(f"/api/photo/{zed_id}").status_code == 404
     assert eve.post("/api/block", json={"user_id": zed_id}).status_code == 404
     assert app.test_client().get("/api/tonight").status_code == 401
 
 
 def test_rules(app):
     c = app.test_client()
-    assert c.post("/api/signup", json={"email": "kid@x.com", "password": "longenough"}).status_code == 200
+    good = {"email": "kid@x.com", "password": "longenough1", "agree": True}
+    assert c.post("/api/signup", json={**good, "password": "short1"}).status_code == 400
+    assert c.post("/api/signup", json={**good, "password": "onlyletters"}).status_code == 400
+    assert c.post("/api/signup", json={**good, "agree": False}).status_code == 400
+    assert c.post("/api/signup", json=good).status_code == 200
     assert c.put("/api/me", json={"age": 16}).status_code == 400
-    assert c.post("/api/signup", json={"email": "kid@x.com", "password": "longenough"}).status_code == 400
+    assert c.put("/api/me", json={"birth_date": "2010-01-01"}).status_code == 400  # under 21
+    assert c.put("/api/me", json={"languages": ["Klingon"]}).status_code == 400
+    assert c.put("/api/me", json={"languages": []}).status_code == 400
+    assert c.post("/api/signup", json=good).status_code == 400
     assert c.post("/api/login", json={"email": "kid@x.com", "password": "nope"}).status_code == 401
     assert c.post("/api/location", json={"lat": 51.5, "lng": -0.12}).get_json() == {"in_nyc": False}
     r = c.post("/api/location", json={"lat": 40.7265, "lng": -73.9815}).get_json()
     assert r["neighborhood"] == "East Village"
     assert c.delete("/api/me").status_code == 200
-    assert c.post("/api/login", json={"email": "kid@x.com", "password": "longenough"}).status_code == 401
+    assert c.post("/api/login", json={"email": "kid@x.com", "password": "longenough1"}).status_code == 401
 
 
 def test_crowd_of_sample_travelers(app):
@@ -137,7 +147,7 @@ def test_chat_prefs_map_example(app):
     import app as mesa
     mesa.CROWD = True
     try:
-        c = make_user(app, "chat@x.com", age=30)
+        c = make_user(app, "chat@x.com", birth_date="1995-03-02")
         # preferences for the night
         assert c.put("/api/me", json={"age_min": 40, "age_max": 30}).status_code == 400
         assert c.put("/api/me", json={"instagram": "not a handle!"}).status_code == 400
@@ -161,9 +171,7 @@ def test_chat_prefs_map_example(app):
         stranger = make_user(app, "nosy@x.com")
         assert stranger.get(f"/api/tables/{t['id']}/messages").status_code == 404
         assert stranger.post(f"/api/tables/{t['id']}/messages", json={"body": "hi"}).status_code == 404
-        # map and example table
-        m = c.get("/api/map").get_json()
-        assert m["neighborhood"] == "East Village" and len(m["spots"]) > 50
+        # example table
         ex = stranger.get("/api/example").get_json()
         assert ex["example"] and len(ex["people"]) == 4 and ex["chat"] and ex["stops"][0]["name"]
         assert all(p["sample"] for p in ex["people"])
@@ -257,3 +265,28 @@ def test_meeting_place_after_plans_and_rating(app):
     assert c.post("/api/feedback", json={"table_id": tid, "rating": 4,
                                          "scores": {"food": 5, "company": 4, "route": 3, "bogus": 2}}).status_code == 200
     assert c.get("/api/rate-pending").get_json()["table"] is None
+
+
+def test_book_ahead(app):
+    c = make_user(app, "planner@x.com")
+    c.post("/api/demo/reset")
+    r = c.post("/api/demo/clock", json={"at": "10:00"}).get_json()
+    import datetime
+    today = datetime.date.fromisoformat(r["now"][:10])
+    nxt = (today + datetime.timedelta(days=3)).isoformat()
+    far = (today + datetime.timedelta(days=9)).isoformat()
+    assert c.post("/api/tonight/join", json={"night": far}).status_code == 400
+    r = c.post("/api/tonight/join", json={"night": nxt}).get_json()
+    assert nxt in r["booked"] and r["book_ahead_days"] == 7
+    up = c.get("/api/nights").get_json()["upcoming"]
+    assert nxt in up
+    r = c.post("/api/tonight/cancel", json={"night": nxt}).get_json()
+    assert nxt not in r["booked"]
+
+
+def test_language_rule():
+    from matching import Person, fits
+    a = Person(id=1, pool=2, hub=1, age=30, languages=frozenset({"English"}))
+    b = Person(id=2, pool=2, hub=1, age=30, languages=frozenset({"Japanese"}))
+    c = Person(id=3, pool=2, hub=1, age=30, languages=frozenset({"English", "Japanese"}))
+    assert not fits(b, [a]) and fits(c, [a]) and fits(b, [a, c])
